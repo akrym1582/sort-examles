@@ -1,0 +1,183 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Console } from './components/Console'
+import { Compare, Solo } from './components/Exhibit'
+import { Header } from './components/Header'
+import { Guide, Settings } from './components/Help'
+import { Lesson } from './components/Lesson'
+import { Picker } from './components/Picker'
+import { Results } from './components/Results'
+import { algorithms, byId } from './engine/catalog'
+import { createInput, initialInput, type Input } from './engine/input'
+import { frameAt, record } from './engine/machine'
+import { useTimings } from './engine/useTimings'
+import type { ViewOptions } from './stage/Stage'
+import { usePlayback } from './usePlayback'
+import { useSound } from './useSound'
+
+type Overlay = 'guide' | 'picker' | 'lesson' | 'results' | 'settings'
+
+export function App() {
+  const [input, setInput] = useState(initialInput)
+  const [single, setSingle] = useState('quick')
+  const [lineup, setLineup] = useState(['quick', 'bubble', 'merge', 'heap'])
+  const [compare, setCompare] = useState(false)
+  const [overlay, setOverlay] = useState<Overlay | null>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [view, setView] = useState<ViewOptions>(() => ({
+    flat: false,
+    values: false,
+    motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  }))
+
+  // 入力は全方式で共通。操作履歴は表示中の方式だけを生成し、再生位置には依存させない。
+  const values = useMemo(() => createInput(input), [input])
+  const selected = useMemo(() => (compare ? lineup : [single]), [compare, lineup, single])
+  const traces = useMemo(() => selected.map((id) => record(byId(id), values)), [selected, values])
+  const stats = useTimings(values)
+  const last = Math.max(...traces.map((t) => t.frames.length - 1))
+  const player = usePlayback(last)
+  const sound = useSound(frameAt(traces[0], player.step))
+  const close = () => setOverlay(null)
+  function open(target: Overlay) {
+    player.pause()
+    setOverlay(target)
+  }
+
+  function changeMode(next: boolean) {
+    if (compare === next) return
+    if (next && !lineup.includes(single)) setLineup([single, ...lineup.slice(1)])
+    setCompare(next)
+    player.seek(0)
+  }
+
+  function apply(ids: string[]) {
+    if (ids.join(',') !== selected.join(',')) {
+      if (compare) setLineup(ids)
+      else setSingle(ids[0])
+      player.seek(0)
+    }
+    close()
+  }
+
+  function cycle(delta: number) {
+    const index = algorithms.findIndex((a) => a.id === single)
+    apply([algorithms[(index + delta + algorithms.length) % algorithms.length].id])
+  }
+
+  function focus(id: string) {
+    const trace = traces.find((t) => t.algorithm.id === id)
+    player.seek(trace ? Math.min(player.step, trace.frames.length - 1) : 0)
+    setCompare(false)
+    setSingle(id)
+    close()
+  }
+
+  function updateInput(next: Input) {
+    player.seek(0)
+    setInput(next)
+  }
+
+  async function expand() {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else if (fullscreen) setFullscreen(false)
+    else {
+      try {
+        await document.documentElement.requestFullscreen()
+      } catch {
+        // Fullscreen API 非対応の iOS や埋め込み画面では、ヘッダーを隠すシアター表示にする。
+        setFullscreen(true)
+      }
+    }
+  }
+  useEffect(() => {
+    const change = () => setFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', change)
+    return () => document.removeEventListener('fullscreenchange', change)
+  }, [])
+
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (overlay || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
+      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
+      if (
+        e.key === ' ' &&
+        e.target instanceof HTMLButtonElement &&
+        e.target.matches(':focus-visible')
+      )
+        return
+      switch (e.key.toLowerCase()) {
+        case ' ':
+          if (!e.repeat) player.toggle()
+          break
+        case 'arrowleft':
+          player.seek(player.step - 1)
+          break
+        case 'arrowright':
+          player.seek(player.step + 1)
+          break
+        case 'home':
+          player.seek(0)
+          break
+        case 'end':
+          player.seek(last)
+          break
+        case 'm':
+          if (sound.available && !e.repeat) sound.toggle()
+          break
+        case 'f':
+          if (!e.repeat) void expand()
+          break
+        case 'escape':
+          if (!document.fullscreenElement) setFullscreen(false)
+          break
+        default:
+          return
+      }
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  })
+
+  const common = { player, view, timings: stats.timings, choose: () => open('picker') }
+  return (
+    <div className={'app ' + (fullscreen ? 'fullscreen' : '')}>
+      <Header compare={compare} changeMode={changeMode} guide={() => open('guide')} sound={sound} />
+      <main>
+        {compare ? (
+          <Compare traces={traces} focus={focus} {...common} />
+        ) : (
+          <Solo trace={traces[0]} cycle={cycle} lesson={() => open('lesson')} {...common} />
+        )}
+      </main>
+      <Console
+        player={player}
+        input={input}
+        updateInput={updateInput}
+        results={() => open('results')}
+        settings={() => open('settings')}
+        expand={() => void expand()}
+        fullscreen={fullscreen}
+      />
+      {overlay === 'guide' && <Guide close={close} />}
+      {overlay === 'settings' && <Settings options={view} update={setView} close={close} />}
+      {overlay === 'lesson' && (
+        <Lesson
+          close={close}
+          trace={traces[0]}
+          step={player.step}
+          jump={(step) => {
+            player.seek(step)
+            close()
+          }}
+        />
+      )}
+      {overlay === 'picker' && (
+        <Picker selected={selected} compare={compare} apply={apply} close={close} />
+      )}
+      {overlay === 'results' && (
+        <Results input={values} stats={stats} close={close} focus={focus} />
+      )}
+    </div>
+  )
+}

@@ -6,6 +6,21 @@ export default defineConfig({
   // 相対パスにして GitHub Pages のプロジェクト配下でも Worker・フォントを解決する。
   base: './',
   plugins: [react(), tailwindcss()],
+  build: {
+    license: { fileName: 'THIRD_PARTY_LICENSES.md' },
+    // シェーダーや UI の変更後も Three.js のコアとレンダラーは別々にキャッシュできる。
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'three-core', test: /three\/build\/three\.core\.js$/ },
+            { name: 'three-renderer', test: /three\/build\/three\.module\.js$/ },
+          ],
+        },
+      },
+    },
+  },
   test: { include: ['src/**/*.test.ts'] },
   lint: {
     ignorePatterns: ['dist/**', 'playwright-report/**', 'test-results/**'],
