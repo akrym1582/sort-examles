@@ -1,0 +1,102 @@
+import type { Item, Machine } from './machine'
+
+/** 中央の要素を選び、いったん右端へ退避する Lomuto 法。 */
+export function quick(m: Machine) {
+  const { items, tape } = m
+  const middle = (lo: number, hi: number) => Math.floor((lo + hi) / 2)
+  const center = middle(0, items.length - 1)
+  if (items.length) tape?.markPivot(center)
+  tape?.start(
+    items.length
+      ? `中央の値 ${items[center].value} を基準（ピボット）に、大小で振り分けます。`
+      : '空の配列です。',
+  )
+
+  function split(lo: number, hi: number) {
+    if (lo >= hi) {
+      if (lo === hi) tape?.fix(lo)
+      return
+    }
+    // 左右の境界と分割位置を再帰中に保持。交換用スロットは全体で共有する。
+    tape?.reserve(3)
+    const pivot = middle(lo, hi)
+    tape?.stage(0)
+    tape?.markPivot(pivot)
+    m.swap(pivot, hi)
+    tape?.stage(1)
+    let boundary = lo
+    for (let i = lo; i < hi; i++) {
+      // [lo, boundary) には常にピボット未満の値だけがある。
+      if (m.compare(i, hi) < 0) m.swap(boundary++, i)
+    }
+
+    tape?.stage(2)
+    m.swap(boundary, hi)
+    tape?.fix(boundary)
+    tape?.markPivot()
+    split(lo, boundary - 1)
+    split(boundary + 1, hi)
+    tape?.release(3)
+  }
+
+  if (items.length > 1) tape?.reserve(1)
+  split(0, items.length - 1)
+}
+
+/** ボトムアップのマージ。左右で値が同じなら常に左を採用し、安定性を保つ。 */
+export function merge(m: Machine) {
+  const { items, tape } = m
+  const n = items.length
+  const buffer = Array.from<Item>({ length: n })
+  tape?.reserve(n)
+  tape?.start('1本ずつの列から始め、隣り合う列を順にまとめます。')
+
+  for (let width = 1; width < n; width *= 2) {
+    for (let lo = 0; lo + width < n; lo += width * 2) {
+      const mid = lo + width
+      const hi = Math.min(lo + width * 2, n)
+      tape?.stage(0)
+      for (let i = lo; i < hi; i++) {
+        buffer[i] = items[i]
+        tape?.buffer(i, `幅 ${width} の列を結合するため、${items[i].value} を補助配列に移します。`)
+      }
+
+      let left = lo
+      let right = mid
+      for (let dest = lo; dest < hi; dest++) {
+        tape?.stage(1)
+        const fromLeft =
+          right >= hi || (left < mid && m.compare(left, right, buffer[left], buffer[right]) <= 0)
+        tape?.stage(2)
+        m.write(dest, fromLeft ? buffer[left++] : buffer[right++])
+        if (width * 2 >= n) tape?.fix(dest)
+      }
+    }
+  }
+}
+
+/** ヒープを配列上に構築する。根からの移動をループにし、再帰用領域を使わない。 */
+export function heap(m: Machine) {
+  const { items, tape } = m
+  tape?.reserve(1)
+  tape?.start('親が子より小さくならないように、下の段からヒープを作ります。')
+
+  function siftDown(root: number, end: number) {
+    while (2 * root + 1 < end) {
+      let child = 2 * root + 1
+      if (child + 1 < end && m.compare(child, child + 1) < 0) child++
+      if (m.compare(root, child) >= 0) break
+      m.swap(root, child)
+      root = child
+    }
+  }
+
+  for (let i = Math.floor(items.length / 2) - 1; i >= 0; i--) siftDown(i, items.length)
+  for (let end = items.length - 1; end > 0; end--) {
+    tape?.stage(1)
+    m.swap(0, end)
+    tape?.fix(end)
+    tape?.stage(2)
+    siftDown(0, end)
+  }
+}
