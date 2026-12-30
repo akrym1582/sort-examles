@@ -8,7 +8,7 @@ export function quick(m: Machine) {
   if (items.length) tape?.markPivot(center)
   tape?.start(
     items.length
-      ? `中央の値 ${items[center].value} を基準（ピボット）に、大小で振り分けます。`
+      ? `中央の ${items[center].value} をピボットに選び、大小で分けます。`
       : '空の配列です。',
   )
 
@@ -20,6 +20,10 @@ export function quick(m: Machine) {
     // 左右の境界と分割位置を再帰中に保持。交換用スロットは全体で共有する。
     tape?.reserve(3)
     const pivot = middle(lo, hi)
+    tape?.narrate(
+      '大小で分割',
+      `${lo + 1}〜${hi + 1} 番目のうち、基準の ${items[pivot].value} より小さい値を左に集めます。`,
+    )
     tape?.stage(0)
     tape?.markPivot(pivot)
     m.swap(pivot, hi)
@@ -52,21 +56,25 @@ export function merge(m: Machine) {
   tape?.start('1本ずつの列から始め、隣り合う列を順にまとめます。')
 
   for (let width = 1; width < n; width *= 2) {
+    tape?.narrate('2列を結合', `幅 ${width} の列を組にし、先頭の小さいほうから取り出します。`)
     for (let lo = 0; lo + width < n; lo += width * 2) {
       const mid = lo + width
       const hi = Math.min(lo + width * 2, n)
       tape?.stage(0)
       for (let i = lo; i < hi; i++) {
         buffer[i] = items[i]
-        tape?.buffer(i, `幅 ${width} の列を結合するため、${items[i].value} を補助配列に移します。`)
+        tape?.buffer(
+          i,
+          `幅 ${width} の列を結合するため、${items[i].value} を補助配列に写します。`,
+          ['補助配列へコピー', String(items[i].value)],
+        )
       }
 
       let left = lo
       let right = mid
       for (let dest = lo; dest < hi; dest++) {
         tape?.stage(1)
-        const fromLeft =
-          right >= hi || (left < mid && m.compare(left, right, buffer[left], buffer[right]) <= 0)
+        const fromLeft = right >= hi || (left < mid && m.compareBuffer(buffer, left, right) <= 0)
         tape?.stage(2)
         m.write(dest, fromLeft ? buffer[left++] : buffer[right++])
         if (width * 2 >= n) tape?.fix(dest)
@@ -91,7 +99,9 @@ export function heap(m: Machine) {
     }
   }
 
+  tape?.narrate('ヒープを構築', '親と子を比べ、大きいほうを親の位置へ上げます。')
   for (let i = Math.floor(items.length / 2) - 1; i >= 0; i--) siftDown(i, items.length)
+  tape?.narrate('最大値を取り出す', '先頭を右端に移し、次に大きい値を先頭まで引き上げます。')
   for (let end = items.length - 1; end > 0; end--) {
     tape?.stage(1)
     m.swap(0, end)

@@ -56,6 +56,10 @@ describe.each(algorithms)('$name', (algorithm) => {
         swaps = 0,
         buffers = 0
       for (const frame of trace.frames) {
+        if (frame.op !== 'ready' && frame.op !== 'done') {
+          expect(frame.cue?.[1]).toBeTruthy()
+          expect(frame.section?.[1]).toBeTruthy()
+        }
         if (frame.op === 'compare') comparisons++
         if (frame.op === 'swap') swaps++
         if (frame.op === 'write') writes++
@@ -89,4 +93,18 @@ it('補助記憶は作業領域の最大同時使用数で数える', () => {
   expect(record(byId('counting'), input).peakBytes).toBe((4 + 5) * slotBytes)
   expect(record(byId('radix'), [40, 20, 30, 10]).peakBytes).toBe((4 + 10) * slotBytes)
   expect(record(byId('quick'), [1, 1, 1, 1]).peakBytes).toBe((3 * 3 + 1) * slotBytes)
+})
+
+it('退避した挿入キーや補助配列の比較では、上書き済みの棒を比較対象にしない', () => {
+  const insert = record(byId('insertion'), [3, 2, 1])
+  const held = insert.frames.find((frame) => frame.cue?.[1] === '2 > 1')
+  expect(held?.active).toEqual([0])
+  expect(held?.items.map((item) => item.value)).toEqual([2, 3, 3])
+  const merge = record(byId('merge'), [4, 2, 3, 1])
+  const compared = merge.frames.filter((frame) => frame.op === 'compare')
+  expect(compared.length).toBeGreaterThan(0)
+  for (const frame of compared) {
+    expect(frame.cue?.[0]).toBe('補助配列')
+    expect(frame.active).toEqual([])
+  }
 })

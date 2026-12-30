@@ -40,6 +40,8 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
   const { algorithm: a } = trace
   const frame = frameAt(trace, player.step)
   const title = frame.op === 'done' ? '整列完了' : a.lessons[frame.phase][0]
+  const [heading, explanation] =
+    player.playing && frame.section ? frame.section : [title, frame.text]
   return (
     <section className="exhibit solo" aria-label="ソートの解説">
       <div className="scene-head">
@@ -73,6 +75,12 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
 
       <div className="theater">
         <Stage trace={trace} step={player.step} view={view} duration={player.duration} />
+        {frame.cue && (
+          <div className="operation-cue" data-op={frame.op}>
+            <span>{frame.cue[0]}</span>
+            <strong>{frame.cue[1]}</strong>
+          </div>
+        )}
       </div>
       <button
         className="scene-arrow left"
@@ -92,8 +100,8 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
       </button>
       <div className="lower-third">
         <div className={'caption ' + (frame.op === 'done' ? 'complete' : '')}>
-          <h2>{title}</h2>
-          <p aria-live={player.playing ? 'off' : 'polite'}>{frame.text}</p>
+          <h2>{heading}</h2>
+          <p aria-live={player.playing ? 'off' : 'polite'}>{explanation}</p>
         </div>
         <Legend pivot={a.id === 'quick'} />
       </div>

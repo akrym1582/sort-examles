@@ -34,6 +34,7 @@ function resizeCanvas(canvas: HTMLCanvasElement, view: Layout, ratio: number) {
 function mountStage(root: HTMLDivElement, compact: boolean) {
   const [set, light, gl, overlay] = root.querySelectorAll('canvas')
   const marker = root.querySelector<HTMLDivElement>('.pivot-marker')!
+  const markerLabel = marker.querySelector('b')!
   let gpu: ReturnType<typeof createScene> | undefined
   let fx: CanvasRenderingContext2D
   let labels: CanvasRenderingContext2D
@@ -56,19 +57,24 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
       const i = bar.index
       const y = baseline - bar.lift - bar.height + Math.sin(pitch) * bar.z - depth * 0.23
       const pivot = i === frame.pivot
-      if (pivot && !compact) {
-        const x = Math.min(width - 34, Math.max(bar.x, 34))
-        marker.style.left = x + 'px'
-        marker.style.top = Math.max(y - 7, 39) + 'px'
-        marker.style.setProperty('--tip-offset', bar.x - x + 'px')
-      }
       const hovered = hover === i
+      if (pivot && !compact) {
+        // 狭い場面と値表示時はピボットの値をマーカー内に収め、下部の操作式と重ねない。
+        const numeric = hovered || showAll || unit < 28
+        const label = numeric ? String(frame.items[i].value) : 'PIVOT'
+        if (markerLabel.textContent !== label) markerLabel.textContent = label
+        const margin = numeric ? 14 : 34
+        const x = Math.min(width - margin, Math.max(bar.x, margin))
+        marker.style.left = x + 'px'
+        marker.style.top = Math.max(y - 7, 30) + 'px'
+        marker.style.setProperty('--tip-offset', bar.x - x + 'px')
+        continue
+      }
       if (!hovered && !showAll && !bar.active) continue
       if (compact && !hovered && (!showAll || unit < 14)) continue
       const value = String(frame.items[i].value)
       const textX = Math.max(12, Math.min(width - 12, bar.x))
-      const textY = pivot && !compact ? Math.min(baseline + 19, height - 11) : Math.max(11, y - 12)
-      if (bar.active && !hovered && !showAll && pivot) continue
+      const textY = Math.max(11, y - 12)
       const focus = hovered || bar.active
       labels.textAlign = 'center'
       labels.textBaseline = 'middle'
@@ -100,7 +106,7 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
     labels = resizeCanvas(overlay, view, ratio)
     const background = resizeCanvas(set, view, ratio)
     if (w > 0 && h > 0) drawSet(background, view)
-    root.dataset.dense = String(view.unit < 18)
+    root.dataset.dense = String(view.unit < 28)
     draw()
   }
 
@@ -227,7 +233,7 @@ export function Stage(props: StageProps) {
       <canvas aria-hidden="true" />
       <canvas aria-hidden="true" />
       <div className="pivot-marker" hidden>
-        PIVOT
+        <b>PIVOT</b>
         <span />
       </div>
     </div>

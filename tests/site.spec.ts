@@ -175,18 +175,23 @@ test('スマートフォンでも操作が収まり、凡例と棒は重なら�
     [320, 640],
     [375, 667],
     [390, 844],
+    [667, 375],
+    [844, 390],
     [768, 1024],
     [1024, 768],
     [1366, 768],
   ]) {
     await page.setViewportSize({ width, height })
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width)
-    const dots = await page
-      .locator('.legend li')
-      .evaluateAll((items) => items.map((li) => li.getBoundingClientRect()))
-    expect(dots[0].right).toBeLessThan(dots[1].left)
-    expect(dots[1].right).toBeLessThan(dots[2].left)
-    if (width < 760) {
+    expect(await page.evaluate(() => document.body.scrollHeight)).toBeLessThanOrEqual(height)
+    if (await page.locator('.legend').isVisible()) {
+      const dots = await page
+        .locator('.legend li')
+        .evaluateAll((items) => items.map((li) => li.getBoundingClientRect()))
+      expect(dots[0].right).toBeLessThan(dots[1].left)
+      expect(dots[1].right).toBeLessThan(dots[2].left)
+    }
+    if (width < 560) {
       const arrow = await page.locator('.scene-arrow.right').boundingBox()
       const stage = await page.locator('.stage').boundingBox()
       expect(arrow!.y + arrow!.height).toBeLessThan(stage!.y)
@@ -201,5 +206,33 @@ test('スマートフォンでも操作が収まり、凡例と棒は重なら�
   const result = await arrays(page)
   expect(new Set(result[0]).size).toBe(5)
   expect(result.every((v) => String(v) === String(result[0]))).toBe(true)
+  await button(page, '比較するソートを選択').click()
+  for (const i of [4, 5]) await page.locator('.algorithm-list button').nth(i).click()
+  await button(page, 'この組み合わせで比較').click()
+  await button(page, '最後の手へ').click()
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+    [667, 375],
+    [844, 390],
+    [1152, 864],
+    [1280, 720],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const clipped = await page
+      .locator('article .stats')
+      .evaluateAll((groups) =>
+        groups.flatMap((group) =>
+          [...group.querySelectorAll('dd')]
+            .filter(
+              (dd) =>
+                dd.scrollWidth > dd.clientWidth + 1 ||
+                dd.getBoundingClientRect().right > group.getBoundingClientRect().right + 1,
+            )
+            .map((dd) => dd.textContent),
+        ),
+      )
+    expect(clipped, `幅 ${width}px`).toEqual([])
+  }
   expect(errors).toEqual([])
 })

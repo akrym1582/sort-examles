@@ -15,7 +15,10 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH },
   },
   webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4188 --strictPort --base /sort-examles/',
+    // CI の終了済みプロセスが残っていても、空きポートで独立したプレビューを起動する。
+    command:
+      'npm run preview -- --host 127.0.0.1 --port 4188 --strictPort --base /sort-examles/ --bypass-lock',
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 3000 },
     url: baseURL,
     reuseExistingServer: false,
   },

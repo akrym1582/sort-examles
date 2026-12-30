@@ -204,6 +204,14 @@
     left: var(--tip-offset);
     filter: drop-shadow(0 0 6px #ffa72ac9);
   }
+  .stage[data-dense='true'] .pivot-marker b {
+    font-size: 13px;
+    letter-spacing: 0;
+    text-shadow:
+      0 0 3px #060918,
+      0 0 3px #060918,
+      0 0 4px #060918;
+  }
   .scene-arrow {
     position: absolute;
     top: 55%;
@@ -440,5 +448,63 @@
   }
   .finished .lane-progress {
     background: #4befb5;
+  }
+}
+
+@layer components {
+  .solo > .theater {
+    container-type: size;
+  }
+  .operation-cue {
+    --cue: #ff91b4;
+    pointer-events: none;
+    position: absolute;
+    left: 50%;
+    top: 90.5%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 16px;
+    transform: translate(-50%, -50%);
+    gap: 14px;
+    line-height: 1.4;
+    font-size: 13px;
+    white-space: nowrap;
+    background: linear-gradient(110deg, rgba(8, 16, 37, 0.93), rgba(12, 20, 44, 0.86));
+    border-radius: 8px;
+    border: 1px solid #95abe452;
+    box-shadow: 0 5px 20px #0002;
+    color: var(--cue);
+  }
+  .operation-cue strong {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    min-width: 3.5em;
+    text-align: center;
+  }
+  .operation-cue[data-op='buffer'] {
+    --cue: #c2acff;
+  }
+  .operation-cue[data-op='write'] {
+    --cue: #7dc9ff;
+  }
+  @container (height<275px) {
+    .operation-cue {
+      font-size: 11px;
+      gap: 9px;
+      padding: 3px 10px;
+      top: 91.5%;
+    }
+    .operation-cue strong {
+      font-size: 13px;
+    }
+  }
+  @container (height<190px) {
+    .operation-cue {
+      padding: 2px 8px;
+      top: 92%;
+    }
   }
 }

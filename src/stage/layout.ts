@@ -41,7 +41,9 @@ export function layoutFor(
   compact: boolean,
   flat: boolean,
 ): Layout {
-  const span = compact ? width * 0.92 : Math.min(width * (width < 680 ? 0.91 : 0.83), 1600)
+  const span = compact
+    ? width * 0.92
+    : Math.min(width * (width < 560 || (width <= 760 && height > 280) ? 0.91 : 0.83), 1600)
   const unit = span / count
   const thickness = Math.min(unit * (flat ? 0.79 : 0.66), height * 0.2, compact ? 50 : 102)
   const depth = flat ? 0 : thickness * 0.82
@@ -94,7 +96,9 @@ export function barsAt(
   const ease = t * t * (3 - 2 * t)
   const arc = Math.sin(ease * Math.PI)
   // 逆再生時は直前に表示していたフレームの交換を逆向きにたどる。
-  const swap = frame.op === 'swap' ? frame : prev?.op === 'swap' ? prev : undefined
+  // 連続で交換した場合も、累積交換数が大きい側の2本を動かす。
+  const newer = prev && prev.swaps > frame.swaps ? prev : frame
+  const swap = newer.op === 'swap' ? newer : undefined
   return frame.items.map((item, i) => {
     let from = i
     if (prev && swap && swap.active.includes(i)) {

@@ -8,7 +8,7 @@ function insertWithGap(m: Machine, gap: number) {
     let j = i
     while (j >= gap) {
       tape?.stage(0)
-      if (m.compare(j - gap, i, items[j - gap], key) <= 0) break
+      if (m.compareKey(j - gap, key) <= 0) break
       tape?.stage(1)
       m.write(j, items[j - gap])
       j -= gap
@@ -21,6 +21,7 @@ function insertWithGap(m: Machine, gap: number) {
 export function insertion(m: Machine) {
   m.tape?.reserve(1)
   m.tape?.start('左の整列済みの列に、次の1本を差し込みます。')
+  m.tape?.narrate('順番に挿入', '取り出した値より大きい要素を右へずらし、空きに差し込みます。')
   insertWithGap(m, 1)
 }
 
@@ -28,6 +29,12 @@ export function shell(m: Machine) {
   m.tape?.reserve(1)
   m.tape?.start('まず半分の間隔で挿入し、間隔を縮めて仕上げます。')
   for (let gap = Math.floor(m.items.length / 2); gap > 0; gap = Math.floor(gap / 2)) {
+    m.tape?.narrate(
+      `間隔 ${gap} で挿入`,
+      gap === 1
+        ? '最後は隣り合う値を比べ、順番を仕上げます。'
+        : `${gap} 本おきの要素を1つの列とみなし、挿入ソートをかけます。`,
+    )
     insertWithGap(m, gap)
   }
 }
@@ -36,6 +43,7 @@ export function binaryInsertion(m: Machine) {
   const { tape, items } = m
   tape?.reserve(1)
   tape?.start('整列した範囲を半分ずつ絞り、挿入先を見つけます。')
+  tape?.narrate('二分探索で挿入', '左の列を半分ずつ絞って挿入先を探し、1本分の空きを作ります。')
   for (let i = 1; i < items.length; i++) {
     let lo = 0
     let hi = i
