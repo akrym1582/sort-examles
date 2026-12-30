@@ -1,4 +1,4 @@
-import { fullHistoryLimit } from '../engine/history'
+import { fullHistoryLimit, introSteps } from '../engine/history'
 import type { Frame } from '../engine/machine'
 
 export const focusCount = 24
@@ -22,23 +22,25 @@ export function focusFrame(frame: Frame): Focus {
     memo.set(frame, focus)
     return focus
   }
-  const spread = frame.step >= 96 || frame.op === 'done'
-  const positions = spread
-    ? Array.from({ length: focusCount }, (_, i) => Math.round(((i + 1) * n) / focusCount) - 1)
-    : [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        ...Array.from({ length: 13 }, (_, i) => Math.floor(((i + 1) * (n - 1)) / 14)),
-        n - 4,
-        n - 3,
-        n - 2,
-        n - 1,
-      ]
+  const positions =
+    frame.op === 'done'
+      ? Array.from({ length: focusCount }, (_, i) => Math.round(((i + 1) * n) / focusCount) - 1)
+      : frame.step >= introSteps && frame.cursor !== undefined
+        ? trackingWindow(frame.cursor, n)
+        : [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            ...Array.from({ length: 13 }, (_, i) => Math.floor(((i + 1) * (n - 1)) / 14)),
+            n - 4,
+            n - 3,
+            n - 2,
+            n - 1,
+          ]
   const required = new Set(frame.active)
   if (frame.pivot !== undefined) required.add(frame.pivot)
   for (const index of required) {
@@ -64,4 +66,14 @@ export function focusFrame(frame: Frame): Focus {
   const result = { frame: focused, positions }
   memo.set(frame, result)
   return result
+}
+
+/** 16本分進むごとに周囲の24本も移す。両側を少し重ね、端での比較も同時に映す。
+ * 離れた交換相手やピボットは上の required 処理で追加する。
+ */
+function trackingWindow(cursor: number, size: number) {
+  const stride = 16
+  const start = Math.floor(cursor / stride) * stride - (focusCount - stride) / 2
+  const left = Math.max(0, Math.min(size - focusCount, start))
+  return Array.from({ length: focusCount }, (_, i) => left + i)
 }

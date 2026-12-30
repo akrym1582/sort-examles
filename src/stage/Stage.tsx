@@ -181,6 +181,7 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
     update(next: StageProps) {
       const old = props
       const previous = frame
+      const previousPositions = positions
       props = next
       const focus = focusFrame(frameAt(next.trace, next.step))
       frame = focus.frame
@@ -198,7 +199,12 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
         return
       }
       cancelAnimationFrame(animation)
-      const animate = next.view.motion && Math.abs(old.step - next.step) === 1 && next.duration > 40
+      // 表示位置が切り替わった棒や、複数手をまとめたコマを単一の交換として動かさない。
+      const animate =
+        next.view.motion &&
+        next.duration > 40 &&
+        Math.abs(previous.step - frame.step) === 1 &&
+        positions.every((pos, i) => pos === previousPositions[i])
       if (!animate) {
         draw()
         if (frame.op === 'done' && next.view.motion) transition(frame, 850)

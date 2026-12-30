@@ -16,11 +16,20 @@ it('初回は1万件を使用し、先頭96手と解説の節目を保存して�
   expect(trace.frames[split].phase).toBe(2)
   const { last, turn, slow } = pacing([trace])
   expect(turn).toBe(split)
-  expect(frameDuration(0, 0, slow, turn)).toBeGreaterThan(500)
-  expect(frameDuration(turn + 1, 0, slow, turn)).toBeLessThan(
-    frameDuration(turn - 1, 0, slow, turn),
+  const durations = trace.frames
+    .slice(0, last)
+    .map((_, i) => frameDuration(i, 0, slow, turn, trace))
+  expect(durations.every((ms) => Number.isFinite(ms) && ms > 0)).toBe(true)
+  expect(durations.slice(0, 10)).toEqual(Array(10).fill(550))
+  const elapsed = (from: number, to: number) =>
+    durations.slice(from, to).reduce((sum, ms) => sum + ms, 0)
+  // 最初の1%の操作だけで一巡目の大半を費やさず、一巡後はさらに速く進む。
+  const passTime = elapsed(slow, turn)
+  expect(elapsed(slow, indexForStep(trace, trace.firstPass / 100))).toBeLessThan(passTime * 0.15)
+  expect(elapsed(turn + 1, last) / (trace.total - trace.firstPass)).toBeLessThan(
+    passTime / (trace.firstPass - slow),
   )
-  expect(frameDuration(0, 4, slow, turn)).toBe(frameDuration(last - 1, 4, slow, turn))
+  expect(frameDuration(0, 4, slow, turn, trace)).toBe(frameDuration(last - 1, 4, slow, turn, trace))
   for (const i of [0, 1, 2, 50, split, last - 2, 3, last, 189, 120]) {
     const frame = frameAt(trace, i)
     const view = focusFrame(frame)
@@ -35,6 +44,22 @@ it('初回は1万件を使用し、先頭96手と解説の節目を保存して�
   expect(frameAt(trace, last).items.map((item) => item.value)).toEqual(
     input.toSorted((a, b) => a - b),
   )
+})
+
+it('注目24本は走査に追従し、同じ画面位置に操作が集中しない', () => {
+  const trace = record(byId('quick'), createInput(initialInput))
+  const slots = new Set<number>()
+  for (let i = 97; i < 210; i++) {
+    const frame = trace.read(i)
+    const view = focusFrame(frame)
+    for (const slot of view.frame.active) {
+      if (slot !== view.frame.pivot) slots.add(slot)
+    }
+    expect(
+      view.positions.filter((position) => Math.abs(position - frame.cursor!) < 24).length,
+    ).toBeGreaterThanOrEqual(22)
+  }
+  expect(slots.size).toBeGreaterThan(12)
 })
 
 it('降順1万件の約1億操作を計数し、追跡するデータ量を抑える', { timeout: 30000 }, () => {

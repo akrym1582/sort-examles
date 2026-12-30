@@ -39,7 +39,7 @@ export function Legend({ pivot = true }: { pivot?: boolean }) {
   )
 }
 
-// 自動では最初の一巡を拡大し、その後は全体の整列を映す。手動で選んだ画角を優先する。
+// 冒頭の低速区間だけを拡大する。手動で選んだ画角を優先する。
 function useOverview(player: Player) {
   const [choice, change] = useState<boolean | null>(null)
   const wide = player.sampled && (choice ?? player.overview)
@@ -85,15 +85,19 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
   // 高速区間では毎秒数十回変化する操作式の代わりに、見どころと進捗を固定位置で示す。
   const accelerating =
     player.playing && !player.speed && player.step === player.turn && player.last > player.turn + 1
-  const fast = player.playing && player.duration < 120
-  const showProgress = player.sampled && (fast || accelerating)
+  const firstPass = frame.step <= trace.firstPass
+  const showProgress =
+    player.sampled && player.playing && (player.speed ? player.duration < 120 : player.overview)
   const [heading, explanation] =
     showProgress && player.step >= player.turn
       ? [accelerating ? '一巡完了' : '高速再生', a.highlight]
       : player.playing && frame.section
         ? frame.section
         : [title, frame.text]
-  const percent = Math.min(99.9, (100 * frame.step) / Math.max(1, trace.total)).toFixed(1)
+  const percent = ((100 * frame.step) / Math.max(1, trace.total - 1)).toFixed(1)
+  const progress = firstPass
+    ? `${frame.step.toLocaleString('ja-JP')} / ${trace.firstPass.toLocaleString('ja-JP')} 手`
+    : percent + '%'
   return (
     <section className="exhibit solo" aria-label="ソートの解説">
       <div className="scene-head">
@@ -153,8 +157,8 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
         )}
         {showProgress && (
           <div className="operation-cue" data-op="progress">
-            <span>{accelerating ? 'ここから加速' : '全操作の進捗'}</span>
-            <strong>{percent}%</strong>
+            <span>{firstPass ? '一巡目' : '全操作の進捗'}</span>
+            <strong>{progress}</strong>
           </div>
         )}
         {!showProgress && frame.cue && (
