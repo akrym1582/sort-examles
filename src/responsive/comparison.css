@@ -60,6 +60,22 @@
 .lane {
   container-type: inline-size;
 }
+/* 3列のノートPCでは、方式名・工程名・手数の3つを1行に収める。 */
+@container (395px <= width < 480px) {
+  .lane-head {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .lane-head .inline-button {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .lane-head .count,
+  .lane-head .count strong {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
 @container (width < 395px) {
   .lanes .lane-head .count,
   .lanes:not(.count-2) .lane-head .count {

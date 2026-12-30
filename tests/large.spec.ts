@@ -52,7 +52,9 @@ test('1万件の6画面比較で操作数が同期し、小さな画面でも手
     [844, 390],
     [768, 1024],
     [1024, 768],
+    [1281, 720],
     [1366, 768],
+    [1440, 900],
   ]) {
     await page.setViewportSize({ width, height })
     const clipped = await page
@@ -66,6 +68,33 @@ test('1万件の6画面比較で操作数が同期し、小さな画面でも手
   }
   await page.getByRole('button', { name: '最後の手へ' }).click()
   await expect(page.locator('article.finished')).toHaveCount(6)
+})
+
+test('長い英語名と大きな計測値が並んでも全体図を操作できる', async ({ page }) => {
+  await page.goto('./?sort=binary-insertion&size=10000')
+  await page.getByRole('button', { name: '最後の手へ' }).click()
+  await expect(page.locator('.stats dd').last()).toHaveText(/[0-9.]+ms/)
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [
+    [562, 490],
+    [667, 375],
+    [761, 950],
+    [768, 1024],
+    [941, 720],
+    [1024, 768],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const preview = page.getByRole('button', { name: '全体図を拡大' })
+    await expect(preview).toBeInViewport()
+    const metrics = await preview.evaluate((element) => ({
+      overflow: element.scrollWidth - element.clientWidth,
+      plotWidth: element.querySelector('canvas')!.clientWidth,
+    }))
+    expect(metrics.overflow, '幅 ' + width + 'px').toBeLessThanOrEqual(1)
+    expect(metrics.plotWidth, '幅 ' + width + 'px').toBeGreaterThanOrEqual(24)
+  }
+  await page.getByRole('button', { name: '全体図を拡大' }).click()
+  await expect(page.locator('.full-map')).toHaveAttribute('data-points', '10000')
 })
 
 test('降順1万件の結果を全方式について集計し、動画のコマ数と区別する', async ({ page }) => {

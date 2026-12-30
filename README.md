@@ -94,6 +94,14 @@ npm run test:e2e
 
 既存の Chromium を使う場合は `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium npm run test:e2e` のように指定します。
 
+Firefox と WebKit でも同じ操作を検証できます。Chromium の実行ファイルを指定する環境変数は外しておきます。
+
+```sh
+npx playwright install firefox webkit
+npm run test:e2e -- --browser=firefox
+npm run test:e2e -- --browser=webkit
+```
+
 ### 方式の追加
 
 1. [src/engine](src/engine) に `(machine: Machine) => void` の関数を追加します。入力は非負の整数です。値の比較、交換、書き込みは `compare`、`swap`、`write` を通します。取り出した値や補助配列の比較には `compareKey`、`compareBuffer` を使います。
