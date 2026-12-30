@@ -92,6 +92,23 @@
     height: 13px;
   }
 }
+/* 高さに余裕があるときは方式名の下に工程と操作数を並べる。 */
+@media (min-height: 621px) {
+  @container (295px <= width < 395px) {
+    .lanes .lane .lane-head {
+      flex-wrap: wrap;
+      gap: 0 8px;
+    }
+    .lanes .lane .lane-head .count {
+      width: 100%;
+      font-size: 11px;
+    }
+    .lanes .lane .lane-head .count strong {
+      margin-left: auto;
+      font-size: 12px;
+    }
+  }
+}
 @container (width < 295px) {
   .lanes .lane .lane-head {
     flex-wrap: wrap;
