@@ -4,10 +4,10 @@ const baseDuration = 250
 export const speeds = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64]
 
 /** 全レーンが同じステップ番号を参照する。先に完了した方式は末尾の手で待機する。 */
-export function usePlayback(last: number) {
-  const [index, setIndex] = useState(0)
+export function usePlayback(last: number, initialStep = 0, initialSpeed = 1) {
+  const [index, setIndex] = useState(Math.min(initialStep, last))
   const [running, setRunning] = useState(false)
-  const [speed, setSpeed] = useState(1)
+  const [speed, setSpeed] = useState(initialSpeed)
   const step = Math.min(index, last)
   const done = step === last
   const playing = running && !done

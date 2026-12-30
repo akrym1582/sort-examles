@@ -58,7 +58,7 @@ export function Guide({ close }: { close: () => void }) {
       </p>
       <Legend />
       <p className="body-text">
-        再生中の字幕はひとまとまりの処理を説明します。止めると、今の1手を詳しく読めます。
+        再生中の字幕はひとまとまりの処理を説明します。止めると、今の1手を詳しく読めます。右上のリンクボタンで、その場面を共有できます。
       </p>
       <h3>動きを見比べる</h3>
       <p className="body-text">

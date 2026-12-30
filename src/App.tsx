@@ -6,21 +6,24 @@ import { Guide, Settings } from './components/Help'
 import { Lesson } from './components/Lesson'
 import { Picker } from './components/Picker'
 import { Results } from './components/Results'
+import { Share } from './components/Share'
 import { algorithms, byId } from './engine/catalog'
-import { createInput, initialInput, type Input } from './engine/input'
+import { createInput, type Input } from './engine/input'
 import { frameAt, record } from './engine/machine'
 import { useTimings } from './engine/useTimings'
+import { initialLineup, readScene } from './sceneLink'
 import type { ViewOptions } from './stage/Stage'
 import { usePlayback } from './usePlayback'
 import { useSound } from './useSound'
 
-type Overlay = 'guide' | 'picker' | 'lesson' | 'results' | 'settings'
+type Overlay = 'guide' | 'picker' | 'lesson' | 'results' | 'settings' | 'share'
 
 export function App() {
-  const [input, setInput] = useState(initialInput)
-  const [single, setSingle] = useState('quick')
-  const [lineup, setLineup] = useState(['quick', 'bubble', 'merge', 'heap'])
-  const [compare, setCompare] = useState(false)
+  const [entry] = useState(() => readScene(window.location.search))
+  const [input, setInput] = useState(entry.input)
+  const [single, setSingle] = useState(entry.selected[0])
+  const [compare, setCompare] = useState(entry.selected.length > 1)
+  const [lineup, setLineup] = useState(compare ? entry.selected : initialLineup)
   const [overlay, setOverlay] = useState<Overlay | null>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const [view, setView] = useState<ViewOptions>(() => ({
@@ -35,7 +38,7 @@ export function App() {
   const traces = useMemo(() => selected.map((id) => record(byId(id), values)), [selected, values])
   const stats = useTimings(values)
   const last = Math.max(...traces.map((t) => t.frames.length - 1))
-  const player = usePlayback(last)
+  const player = usePlayback(last, entry.step, entry.speed)
   const sound = useSound(frameAt(traces[0], player.step))
   const close = () => setOverlay(null)
   function open(target: Overlay) {
@@ -142,7 +145,13 @@ export function App() {
   const common = { player, view, timings: stats.timings, choose: () => open('picker') }
   return (
     <div className={'app ' + (fullscreen ? 'fullscreen' : '')}>
-      <Header compare={compare} changeMode={changeMode} guide={() => open('guide')} sound={sound} />
+      <Header
+        compare={compare}
+        changeMode={changeMode}
+        guide={() => open('guide')}
+        share={() => open('share')}
+        sound={sound}
+      />
       <main>
         {compare ? (
           <Compare traces={traces} focus={focus} {...common} />
@@ -160,6 +169,9 @@ export function App() {
         fullscreen={fullscreen}
       />
       {overlay === 'guide' && <Guide close={close} />}
+      {overlay === 'share' && (
+        <Share close={close} scene={{ selected, input, step: player.step, speed: player.speed }} />
+      )}
       {overlay === 'settings' && <Settings options={view} update={setView} close={close} />}
       {overlay === 'lesson' && (
         <Lesson

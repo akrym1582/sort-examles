@@ -1,14 +1,15 @@
-import { Box, CircleHelp, PanelsTopLeft, Volume2, VolumeX } from 'lucide-react'
+import { Box, CircleHelp, Link2, PanelsTopLeft, Volume2, VolumeX } from 'lucide-react'
 import type { useSound } from '../useSound'
 
 interface HeaderProps {
   compare: boolean
   changeMode: (compare: boolean) => void
   guide: () => void
+  share: () => void
   sound: ReturnType<typeof useSound>
 }
 
-export function Header({ compare, changeMode, guide, sound }: HeaderProps) {
+export function Header({ compare, changeMode, guide, share, sound }: HeaderProps) {
   return (
     <header className="topbar">
       <div className="wordmark flex items-center gap-2.5" lang="en">
@@ -28,6 +29,15 @@ export function Header({ compare, changeMode, guide, sound }: HeaderProps) {
         </button>
       </nav>
       <div className="top-actions flex items-center justify-self-end">
+        <button
+          className="icon-button"
+          title="この場面を共有"
+          aria-label="この場面を共有"
+          aria-haspopup="dialog"
+          onClick={share}
+        >
+          <Link2 />
+        </button>
         <button
           className="icon-button"
           aria-pressed={sound.enabled}
