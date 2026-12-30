@@ -8,7 +8,6 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import { useState, type PointerEvent } from 'react'
-import { focusCount } from '../stage/focus'
 import { ArrayMap } from '../stage/Map'
 import { frameAt, type Trace } from '../engine/machine'
 import type { Timings } from '../engine/useExperiment'
@@ -39,13 +38,6 @@ export function Legend({ pivot = true }: { pivot?: boolean }) {
   )
 }
 
-// 冒頭の低速区間だけを拡大する。手動で選んだ画角を優先する。
-function useOverview(player: Player) {
-  const [choice, change] = useState<boolean | null>(null)
-  const wide = player.sampled && (choice ?? player.overview)
-  return { wide, toggle: () => change(wide === player.overview ? !wide : null) }
-}
-
 function Overview({ trace, step }: { trace: Trace; step: number }) {
   const [index, setIndex] = useState<number>()
   const frame = frameAt(trace, step)
@@ -64,6 +56,14 @@ function Overview({ trace, step }: { trace: Trace; step: number }) {
       }}
     >
       <ArrayMap trace={trace} step={step} />
+      {frame.pivot !== undefined && index === undefined && (
+        <span
+          className="map-pivot"
+          style={{ left: `${Math.max(12, Math.min(88, (100 * frame.pivot) / (trace.size - 1)))}%` }}
+        >
+          PIVOT　{frame.items[frame.pivot].value.toLocaleString('ja-JP')}
+        </span>
+      )}
       {index !== undefined && (
         <div className="map-guide" style={{ left: (index / (trace.size - 1)) * 100 + '%' }}>
           <i style={{ bottom: (frame.items[index].value / trace.maximum) * 100 + '%' }} />
@@ -78,7 +78,6 @@ function Overview({ trace, step }: { trace: Trace; step: number }) {
 }
 
 export function Solo({ player, trace, choose, lesson, cycle, timings, view }: SoloProps) {
-  const { wide, toggle } = useOverview(player)
   const { algorithm: a } = trace
   const frame = frameAt(trace, player.step)
   const title = frame.op === 'done' ? '整列完了' : a.lessons[frame.phase][0]
@@ -87,7 +86,7 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
     player.playing && !player.speed && player.step === player.turn && player.last > player.turn + 1
   const firstPass = frame.step <= trace.firstPass
   const showProgress =
-    player.sampled && player.playing && (player.speed ? player.duration < 120 : player.overview)
+    player.sampled && player.playing && (player.speed ? player.duration < 120 : !player.pending)
   const [heading, explanation] =
     showProgress && player.step >= player.turn
       ? [accelerating ? '一巡完了' : '高速再生', a.highlight]
@@ -106,7 +105,7 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
             {a.english}
             {player.sampled && (
               <span className="camera-label" lang="ja">
-                {wide ? '全体図' : '注目' + focusCount + '本'}
+                全体図
               </span>
             )}
           </div>
@@ -131,26 +130,11 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
             </button>
           </div>
         </div>
-        {player.sampled && (
-          <button
-            className="scale-preview"
-            aria-label={wide ? '注目する棒を拡大' : '全体図を拡大'}
-            onClick={toggle}
-          >
-            <span>
-              {wide
-                ? '注目 ' + focusCount + ' 本'
-                : '全体 ' + trace.size.toLocaleString('ja-JP') + ' 件'}
-              <Maximize2 />
-            </span>
-            <ArrayMap trace={trace} step={player.step} mini bars={wide} />
-          </button>
-        )}
         <Stats trace={trace} step={player.step} time={timings[a.id]} />
       </div>
 
       <div className="theater">
-        {wide ? (
+        {player.sampled ? (
           <Overview trace={trace} step={player.step} />
         ) : (
           <Stage trace={trace} step={player.step} view={view} duration={player.duration} />
@@ -201,7 +185,6 @@ interface CompareProps extends ExhibitProps {
 }
 
 export function Compare({ traces, player, choose, timings, focus, view }: CompareProps) {
-  const { wide, toggle } = useOverview(player)
   return (
     <section className="exhibit compare" aria-label="ソートの並列比較">
       <div className="compare-head flex items-center">
@@ -210,12 +193,6 @@ export function Compare({ traces, player, choose, timings, focus, view }: Compar
           <SlidersHorizontal />
           比較するソートを選択
         </button>
-        {player.sampled && (
-          <button className="inline-button zoom-button" onClick={toggle}>
-            <Maximize2 />
-            {wide ? '注目24本へ' : '全体図へ'}
-          </button>
-        )}
         <Legend pivot={traces.some((trace) => trace.frames[0].pivot !== undefined)} />
       </div>
       <div className={'lanes count-' + traces.length}>
@@ -251,7 +228,7 @@ export function Compare({ traces, player, choose, timings, focus, view }: Compar
                 </span>
               </div>
               <div className="theater">
-                {wide ? (
+                {player.sampled ? (
                   <Overview trace={trace} step={step} />
                 ) : (
                   <Stage trace={trace} step={step} view={view} duration={player.duration} compact />

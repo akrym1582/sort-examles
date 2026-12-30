@@ -1,24 +1,20 @@
 import { useLayoutEffect, useRef } from 'react'
 import { frameAt, type Frame, type Trace } from '../engine/machine'
-import { focusFrame } from './focus'
-import { mix, rgba } from './layout'
 
 type Context = CanvasRenderingContext2D
 interface Props {
   trace: Trace
   step: number
-  mini?: boolean
-  bars?: boolean
 }
 
 /** 1要素を1点とし、横を添字、縦を値に対応づける。左右のデータを間引かない。 */
-function drawPoints(ctx: Context, frame: Frame, max: number, mini: boolean) {
+function drawPoints(ctx: Context, frame: Frame, max: number) {
   const { width, height } = ctx.canvas
   const n = frame.items.length
   // 各点を個別に描画命令として発行せず、全レーンの1万点を画素バッファで合成する。
   const image = ctx.createImageData(width, height)
   const pixels = image.data
-  const size = !mini && width >= 780 && height >= 160 ? 1 : 0
+  const size = width >= 780 && height >= 160 ? 1 : 0
   const xScale = (width - 1) / (n - 1)
   const yScale = (height - 1) / max
   const base = Math.min(215, Math.max(27, Math.sqrt((width * height) / n) * 65))
@@ -49,6 +45,17 @@ function drawPoints(ctx: Context, frame: Frame, max: number, mini: boolean) {
   }
   ctx.putImageData(image, 0, 0)
 
+  if (frame.pivot !== undefined) {
+    const y = height - 1 - Math.round(frame.items[frame.pivot].value * yScale)
+    ctx.save()
+    ctx.strokeStyle = '#ffc153aa'
+    ctx.setLineDash([5, 5])
+    ctx.beginPath()
+    ctx.moveTo(0, y + 0.5)
+    ctx.lineTo(width, y + 0.5)
+    ctx.stroke()
+    ctx.restore()
+  }
   // 強調は最後に重ねる。密集した散布図でも、対象の位置と高さを見失わない。
   const positions = new Set(frame.active)
   if (frame.pivot !== undefined) positions.add(frame.pivot)
@@ -57,31 +64,19 @@ function drawPoints(ctx: Context, frame: Frame, max: number, mini: boolean) {
     const y = height - 1 - Math.round(frame.items[i].value * yScale)
     const color = i === frame.pivot ? '#ffc153' : '#ff609d'
     ctx.fillStyle = color
-    ctx.globalAlpha = mini ? 0.65 : 0.45
-    ctx.fillRect(x, 0, mini ? 1 : 2, height)
+    ctx.globalAlpha = 0.45
+    ctx.fillRect(x, 0, 2, height)
     ctx.globalAlpha = 1
     ctx.shadowColor = color
-    ctx.shadowBlur = mini ? 3 : 12
+    ctx.shadowBlur = 12
     ctx.beginPath()
-    ctx.arc(x, y, mini ? 2 : 5, 0, Math.PI * 2)
+    ctx.arc(x, y, 5, 0, Math.PI * 2)
     ctx.fill()
     ctx.shadowBlur = 0
   }
 }
 
-/** 全体を拡大したときの切り替えボタンに、元の立体表示と同じ24本のシルエットを描く。 */
-function drawMiniBars(ctx: Context, frame: Frame, max: number) {
-  const { width, height } = ctx.canvas
-  const items = focusFrame(frame).frame.items
-  const unit = width / items.length
-  ctx.clearRect(0, 0, width, height)
-  items.forEach((item, i) => {
-    ctx.fillStyle = rgba(mix([34, 221, 250], [174, 114, 255], i / items.length))
-    ctx.fillRect(i * unit, height, unit * 0.75, (-item.value / max) * height)
-  })
-}
-
-export function ArrayMap({ trace, step, mini = false, bars = false }: Props) {
+export function ArrayMap({ trace, step }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const frame = frameAt(trace, step)
   const render = useRef<() => void>(() => {})
@@ -90,11 +85,10 @@ export function ArrayMap({ trace, step, mini = false, bars = false }: Props) {
     const ctx = el.getContext('2d')!
     render.current = () => {
       if (!el.width || !el.height) return
-      if (bars) drawMiniBars(ctx, frame, trace.maximum)
-      else drawPoints(ctx, frame, trace.maximum, mini)
+      drawPoints(ctx, frame, trace.maximum)
     }
     render.current()
-  }, [frame, trace, mini, bars])
+  }, [frame, trace])
   useLayoutEffect(() => {
     const el = canvas.current!
     function resize() {
@@ -110,17 +104,14 @@ export function ArrayMap({ trace, step, mini = false, bars = false }: Props) {
   return (
     <canvas
       ref={canvas}
-      className={mini ? 'mini-map' : 'full-map'}
-      data-points={bars ? undefined : frame.items.length}
-      aria-hidden={mini || undefined}
-      role={mini ? undefined : 'img'}
+      className="full-map"
+      data-points={frame.items.length}
+      role="img"
       aria-label={
-        mini
-          ? undefined
-          : trace.algorithm.name +
-            ' の配列　全' +
-            trace.size.toLocaleString('ja-JP') +
-            '件。横は位置、縦は値。'
+        trace.algorithm.name +
+        ' の配列　全' +
+        trace.size.toLocaleString('ja-JP') +
+        '件。横は位置、縦は値。'
       }
     />
   )

@@ -20,8 +20,6 @@ export interface Moment {
   readonly cue?: Cue
   readonly section?: Lesson
   readonly active: readonly number[]
-  /** 注目範囲を追う位置。補助配列だけに触れる手では直前の範囲を保つ。 */
-  readonly cursor?: number
   readonly pivot?: number
   readonly comparisons: number
   readonly swaps: number
@@ -287,8 +285,6 @@ class Tape {
   }
 
   private save(op: Operation, text: string, active: number[], cue?: Cue) {
-    const targets = active.filter((i) => i !== this.pivot)
-    const cursor = targets.length ? Math.max(...targets) : this.history.frames.at(-1)?.cursor
     this.history.capture(
       {
         step: this.step,
@@ -299,7 +295,6 @@ class Tape {
         cue,
         text,
         active,
-        cursor,
         pivot: this.pivot,
         comparisons: this.comparisons,
         swaps: this.swaps,

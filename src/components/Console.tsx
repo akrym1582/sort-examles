@@ -204,9 +204,16 @@ export function Console({
             <span>計測結果</span>
           </button>
           <span className="top-divider" />
-          <button className="icon-button" title="表示設定" aria-label="表示設定" onClick={settings}>
-            <Settings2 />
-          </button>
+          {!p.sampled && (
+            <button
+              className="icon-button"
+              title="表示設定"
+              aria-label="表示設定"
+              onClick={settings}
+            >
+              <Settings2 />
+            </button>
+          )}
           <button
             className="icon-button"
             title="全画面表示 (F)"

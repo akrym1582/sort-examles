@@ -1,5 +1,4 @@
 import { expect, it } from 'vite-plus/test'
-import { focusFrame } from '../stage/focus'
 import { frameDuration, indexForStep, pacing } from '../usePlayback'
 import { byId } from './catalog'
 import { createInput, initialInput } from './input'
@@ -20,7 +19,8 @@ it('初回は1万件を使用し、先頭96手と解説の節目を保存して�
     .slice(0, last)
     .map((_, i) => frameDuration(i, 0, slow, turn, trace))
   expect(durations.every((ms) => Number.isFinite(ms) && ms > 0)).toBe(true)
-  expect(durations.slice(0, 10)).toEqual(Array(10).fill(550))
+  expect(slow).toBe(0)
+  expect(durations.slice(0, 10).reduce((total, ms) => total + ms, 0)).toBeLessThan(150)
   const elapsed = (from: number, to: number) =>
     durations.slice(from, to).reduce((sum, ms) => sum + ms, 0)
   // 最初の1%の操作だけで一巡目の大半を費やさず、一巡後はさらに速く進む。
@@ -32,34 +32,14 @@ it('初回は1万件を使用し、先頭96手と解説の節目を保存して�
   expect(frameDuration(0, 4, slow, turn, trace)).toBe(frameDuration(last - 1, 4, slow, turn, trace))
   for (const i of [0, 1, 2, 50, split, last - 2, 3, last, 189, 120]) {
     const frame = frameAt(trace, i)
-    const view = focusFrame(frame)
-    expect(new Set(view.positions).size).toBe(24)
-    expect(view.positions).toEqual(view.positions.toSorted((a, b) => a - b))
-    for (const index of frame.active) expect(view.positions).toContain(index)
-    if (frame.pivot !== undefined) expect(view.positions).toContain(frame.pivot)
-    for (const [slot, position] of view.positions.entries()) {
-      expect(view.frame.items[slot]).toEqual(frame.items[position])
-    }
+    expect(frame.items).toHaveLength(10000)
+    for (const idx of frame.active) expect(frame.items[idx]).toBeDefined()
+    if (frame.pivot !== undefined) expect(frame.items[frame.pivot]).toBeDefined()
+    expect(frame.items.every((item) => item.value === input[item.origin])).toBe(true)
   }
   expect(frameAt(trace, last).items.map((item) => item.value)).toEqual(
     input.toSorted((a, b) => a - b),
   )
-})
-
-it('注目24本は走査に追従し、同じ画面位置に操作が集中しない', () => {
-  const trace = record(byId('quick'), createInput(initialInput))
-  const slots = new Set<number>()
-  for (let i = 97; i < 210; i++) {
-    const frame = trace.read(i)
-    const view = focusFrame(frame)
-    for (const slot of view.frame.active) {
-      if (slot !== view.frame.pivot) slots.add(slot)
-    }
-    expect(
-      view.positions.filter((position) => Math.abs(position - frame.cursor!) < 24).length,
-    ).toBeGreaterThanOrEqual(22)
-  }
-  expect(slots.size).toBeGreaterThan(12)
 })
 
 it('降順1万件の約1億操作を計数し、追跡するデータ量を抑える', { timeout: 30000 }, () => {

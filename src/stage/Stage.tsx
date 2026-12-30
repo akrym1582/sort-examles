@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Frame, Trace } from '../engine/machine'
 import { frameAt } from '../engine/machine'
-import { focusFrame } from './focus'
 import { barsAt, layoutFor, type Bar, type Layout } from './layout'
 import { drawLights, drawPrisms, drawSet } from './light'
 import type { createScene } from './webgl'
@@ -41,7 +40,6 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
   let labels: CanvasRenderingContext2D
   let props: StageProps | undefined
   let frame: Frame
-  let positions: number[]
   let view: Layout
   let ratio: number
   let animation = 0
@@ -53,7 +51,7 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
   function drawText() {
     const { width, height, unit, depth, pitch, baseline } = view
     labels.clearRect(0, 0, width, height)
-    const showAll = props?.view.values && unit >= (maximum > 999 ? 38 : compact ? 15 : 18)
+    const showAll = props?.view.values && unit >= (compact ? 15 : 18)
     marker.hidden = compact || frame.pivot === undefined
     for (const bar of bars) {
       const i = bar.index
@@ -72,12 +70,9 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
         marker.style.setProperty('--tip-offset', bar.x - x + 'px')
         continue
       }
-      if (!hovered && !showAll && (!bar.active || (unit < 33 && maximum > 999))) continue
+      if (!hovered && !showAll && !bar.active) continue
       if (compact && !hovered && (!showAll || unit < 14)) continue
-      const value =
-        hovered && maximum > 999
-          ? (positions[i] + 1).toLocaleString('ja-JP') + ' 番　' + frame.items[i].value
-          : String(frame.items[i].value)
+      const value = String(frame.items[i].value)
       const margin = Math.max(12, value.length * 4.1 + 5)
       const textX = Math.max(margin, Math.min(width - margin, bar.x))
       const textY = Math.max(11, y - 12)
@@ -181,11 +176,8 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
     update(next: StageProps) {
       const old = props
       const previous = frame
-      const previousPositions = positions
       props = next
-      const focus = focusFrame(frameAt(next.trace, next.step))
-      frame = focus.frame
-      positions = focus.positions
+      frame = frameAt(next.trace, next.step)
       if (next.trace !== old?.trace || next.view.flat !== old.view.flat) {
         maximum = next.trace.maximum
         hover = -1
@@ -199,12 +191,9 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
         return
       }
       cancelAnimationFrame(animation)
-      // 表示位置が切り替わった棒や、複数手をまとめたコマを単一の交換として動かさない。
+      // 複数手をまとめたコマを単一の交換として動かさない。
       const animate =
-        next.view.motion &&
-        next.duration > 40 &&
-        Math.abs(previous.step - frame.step) === 1 &&
-        positions.every((pos, i) => pos === previousPositions[i])
+        next.view.motion && next.duration > 40 && Math.abs(previous.step - frame.step) === 1
       if (!animate) {
         draw()
         if (frame.op === 'done' && next.view.motion) transition(frame, 850)
@@ -230,7 +219,7 @@ export function Stage(props: StageProps) {
   const root = useRef<HTMLDivElement>(null)
   const stage = useRef<ReturnType<typeof mountStage> | null>(null)
   const { trace, step, compact } = props
-  const { frame } = focusFrame(frameAt(trace, step))
+  const frame = frameAt(trace, step)
 
   useLayoutEffect(() => {
     const handle = mountStage(root.current!, !!compact)
@@ -248,7 +237,7 @@ export function Stage(props: StageProps) {
       role="img"
       data-size={trace.size}
       data-displayed={frame.items.length}
-      aria-label={`${trace.algorithm.name} の配列　${trace.size === frame.items.length ? '' : '全' + trace.size.toLocaleString('ja-JP') + '本の注目部分　'}${frame.items.map((v) => v.value).join('、')}`}
+      aria-label={`${trace.algorithm.name} の配列　${frame.items.map((v) => v.value).join('、')}`}
     >
       <canvas aria-hidden="true" />
       <canvas aria-hidden="true" />

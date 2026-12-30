@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { fullHistoryLimit, introSteps } from './engine/history'
+import { fullHistoryLimit } from './engine/history'
 import type { Trace } from './engine/machine'
 
 // 0 は停止ではなく「自動」。数値指定のときは1倍速が毎秒4コマ。
@@ -22,7 +22,8 @@ export function pacing(traces: Trace[]) {
   const longest = traces.reduce((a, b) => (a.total >= b.total ? a : b))
   const last = longest.frames.length - 1
   const firstPass = Math.max(...traces.map((trace) => trace.firstPass))
-  const slow = Math.min(last, introSteps)
+  // 小さな配列だけは個々の棒を追えるように冒頭をゆっくり映す。
+  const slow = longest.size > fullHistoryLimit ? 0 : Math.min(last, 10)
   const turn = Math.max(slow, indexForStep(longest, firstPass))
   return { longest, last, slow, turn }
 }
@@ -37,7 +38,7 @@ export function frameDuration(
   if (speed) return 250 / speed
   if (index < slow) return 550
   const { frames } = trace
-  if (index === turn) return 1250
+  if (index === turn) return trace.size <= fullHistoryLimit ? 1250 : turn < 10 ? 16 : 400
   if (trace.size > fullHistoryLimit && index + 1 < frames.length) {
     // 記録点は序盤ほど密。コマを等間隔に映すと、最初の数十要素だけに数秒かかる。
     // 操作数に対する経過時間を曲線で決め、隣接する記録点の時刻差を取る。
@@ -45,14 +46,14 @@ export function frameDuration(
     const next = frames[index + 1].step
     if (index < turn) {
       const start = frames[slow].step
-      const scale = Math.min(90, 8200 / Math.sqrt(frames[turn].step - start))
+      const scale = Math.min(40, 4200 / Math.sqrt(frames[turn].step - start))
       return scale * (Math.sqrt(next - start) - Math.sqrt(current - start))
     }
-    // 一巡後も序盤の密集を避ける。全体の上映時間は従来の1コマ22ms相当に保つ。
+    // 一巡後も序盤の密集を避ける。全体の上映時間は1コマ16ms相当に保つ。
     const start = Math.cbrt(frames[turn + 1].step)
     const span = Math.cbrt(trace.total) - start
     const fraction = (Math.cbrt(next) - Math.cbrt(current)) / span
-    return 22 * (frames.length - turn - 2) * fraction
+    return 16 * (frames.length - turn - 2) * fraction
   }
   if (index < turn) {
     const cruise = Math.min(140, Math.max(26, 9800 / (turn - slow)))
@@ -134,8 +135,6 @@ export function usePlayback(traces: Trace[], initialStep = 0, initialSpeed = 0) 
     playing,
     speed,
     rateLabel,
-    // 加速開始時に全体図へ引く。一巡後の高速化とは独立に切り替える。
-    overview: step >= slow && !done && !pending,
     turn,
     duration,
     seek,

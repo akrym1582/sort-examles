@@ -8,8 +8,6 @@ import type { Frame, Item, Moment } from './machine'
 const fixedBit = 0x8000
 const keyInterval = 24
 export const fullHistoryLimit = 96
-/** 自動再生で立体表示を見せる冒頭の手数。 */
-export const introSteps = 10
 
 export interface Snapshot extends Moment {
   readonly full: boolean

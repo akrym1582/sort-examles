@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { algorithms } from '../src/engine/catalog'
 
-test('初期の1万要素を低速から一巡後の高速再生まで通しで見る', async ({ page }) => {
+test('初期の1万要素を冒頭から速いペースで一巡後の高速再生まで通しで見る', async ({ page }) => {
   test.setTimeout(75000)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const errors: string[] = []
@@ -9,26 +9,23 @@ test('初期の1万要素を低速から一巡後の高速再生まで通しで�
   await page.goto('./')
   await expect(page.getByLabel('要素数')).toHaveValue('10000')
   await expect(page.getByLabel('再生速度')).toHaveValue('0')
-  await expect(page.locator('.stage')).toHaveAttribute('data-size', '10000')
-  await expect(page.locator('.stage')).toHaveAttribute('data-displayed', '24')
-  await expect(page.locator('.mini-map')).toHaveAttribute('data-points', '10000')
+  await expect(page.locator('.stage,.scale-preview,.mini-map')).toHaveCount(0)
+  await expect(page.locator('.full-map')).toHaveAttribute('data-points', '10000')
   await expect(page.locator('.stats dd').last()).toHaveText(/[0-9.]+ms/, { timeout: 10000 })
   const slider = page.getByRole('slider')
-  const start = Date.now()
   await page.getByRole('button', { name: '再生', exact: true }).click()
-  await expect(page.locator('.speed strong')).toHaveText('低速')
-  await expect(slider).not.toHaveValue('0')
-  expect(Date.now() - start).toBeGreaterThanOrEqual(480)
-  await expect(page.locator('.speed strong')).toHaveText('加速中', { timeout: 12000 })
+  await expect(page.locator('.speed strong')).toHaveText('加速中', { timeout: 1500 })
+  await expect
+    .poll(async () => Number(await slider.inputValue()), { timeout: 1800 })
+    .toBeGreaterThan(50)
   await expect(page.locator('.full-map')).toHaveAttribute('data-points', '10000')
   await expect(page.locator('.operation-cue')).toContainText('一巡目')
   await expect(page.locator('.operation-cue')).toContainText('/ 17,969 手')
   await expect(page.locator('.speed strong')).toHaveText('高速', { timeout: 20000 })
   await expect(page.locator('.caption h2')).toHaveText('整列完了', { timeout: 18000 })
   expect(await slider.inputValue()).toEqual(await slider.getAttribute('max'))
-  const shown = await page.locator('.stage').getAttribute('aria-label')
-  const numbers = shown?.split('　').at(-1)?.split('、').map(Number)
-  expect(numbers).toEqual(numbers?.toSorted((a, b) => a - b))
+  await expect(page.locator('.full-map')).toHaveAttribute('data-points', '10000')
+  await expect(page.locator('.stage')).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -39,7 +36,7 @@ test('1万件の6画面比較で操作数が同期し、小さな画面でも手
   await expect(page.locator('article')).toHaveCount(6)
   await expect(slider).toBeEnabled({ timeout: 40000 })
   await slider.fill('9')
-  await expect(page.locator('article .stage')).toHaveCount(6)
+  await expect(page.locator('article .full-map[data-points="10000"]')).toHaveCount(6)
   await slider.fill('10')
   await expect(page.locator('article .full-map')).toHaveCount(6)
   await slider.fill('210')
@@ -72,6 +69,7 @@ test('1万件の6画面比較で操作数が同期し、小さな画面でも手
   }
   await page.getByRole('button', { name: '最後の手へ' }).click()
   await expect(page.locator('article.finished')).toHaveCount(6)
+  await expect(page.locator('article .full-map')).toHaveCount(6)
 })
 
 test('長い英語名と大きな計測値が並んでも全体図を操作できる', async ({ page }) => {
@@ -88,16 +86,12 @@ test('長い英語名と大きな計測値が並んでも全体図を操作で�
     [1024, 768],
   ]) {
     await page.setViewportSize({ width, height })
-    const preview = page.getByRole('button', { name: '全体図を拡大' })
-    await expect(preview).toBeInViewport()
-    const metrics = await preview.evaluate((element) => ({
-      overflow: element.scrollWidth - element.clientWidth,
-      plotWidth: element.querySelector('canvas')!.clientWidth,
-    }))
-    expect(metrics.overflow, '幅 ' + width + 'px').toBeLessThanOrEqual(1)
-    expect(metrics.plotWidth, '幅 ' + width + 'px').toBeGreaterThanOrEqual(24)
+    await expect(page.locator('.full-map')).toBeInViewport()
+    expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width)
   }
-  await page.getByRole('button', { name: '全体図を拡大' }).click()
+  await page.getByLabel('要素数').selectOption('24')
+  await expect(page.locator('.stage')).toHaveAttribute('data-displayed', '24')
+  await page.getByLabel('要素数').selectOption('10000')
   await expect(page.locator('.full-map')).toHaveAttribute('data-points', '10000')
 })
 
@@ -126,10 +120,8 @@ test('全体図から任意の位置を調べ、1万件の途中を共有リン�
   await page.goto('./?sort=quick&size=10000&seed=10422')
   const slider = page.getByRole('slider')
   await expect(slider).toBeEnabled({ timeout: 15000 })
-  await page.getByRole('button', { name: '全体図を拡大' }).click()
   await page.locator('.full-map').hover({ position: { x: 90, y: 60 } })
   await expect(page.locator('.map-guide span')).toHaveText(/番目.+値/)
-  await page.getByRole('button', { name: '注目する棒を拡大' }).click()
   await page.getByRole('button', { name: '詳しい解説' }).click()
   await page.getByRole('button', { name: '位置を確定の最初へ移動' }).click()
   await expect(page.locator('.caption h2')).toHaveText('位置を確定')
@@ -138,16 +130,19 @@ test('全体図から任意の位置を調べ、1万件の途中を共有リン�
   expect(operation).toBe('17,969 手目')
   expect(Number(first)).toBeLessThan(17969)
   await expect(page.locator('.full-map')).toBeVisible()
-  await page.getByRole('button', { name: '注目する棒を拡大' }).click()
-  const before = await page.locator('.stage').getAttribute('aria-label')
+  const before = await page
+    .locator('.full-map')
+    .evaluate((el) => (el as HTMLCanvasElement).toDataURL())
   await page.getByRole('button', { name: 'この場面を共有' }).click()
   const link = await page.getByLabel('共有リンク').inputValue()
   expect(link).toContain('step=17969')
   await page.goto(link)
   await expect(slider).toHaveValue(first)
   await expect(page.locator('.full-map')).toBeVisible()
-  await page.getByRole('button', { name: '注目する棒を拡大' }).click()
-  await expect(page.locator('.stage')).toHaveAttribute('aria-label', before!)
+  expect(
+    (await page.locator('.full-map').evaluate((el) => (el as HTMLCanvasElement).toDataURL())) ===
+      before,
+  ).toBe(true)
   await slider.focus()
   await page.keyboard.press('Space')
   await expect(page.getByRole('button', { name: '一時停止' })).toBeVisible()

@@ -520,57 +520,19 @@
     padding-left: 12px;
     border-left: 1px solid #b7cfef55;
   }
-  .scale-preview {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    width: min(21vw, 380px);
-    min-width: 0;
-    height: clamp(84px, 10.5vh, 120px);
-    align-self: center;
-    margin: 0 2.5vw;
-    border-radius: 10px;
-    border: 1px solid #799dd94f;
-    background: linear-gradient(120deg, #081426ae, #0f1230b8);
-    padding: 8px 12px 10px;
-  }
-  .scale-preview:hover {
-    border-color: #43defd99;
-    background-color: #14294d;
-  }
-  .scale-preview span {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
+  .map-pivot {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    transform: translateX(-50%);
     font-size: 12px;
-    color: #b4c9e5;
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    color: #ffd483;
     white-space: nowrap;
-    line-height: 1.35;
-    gap: 4px;
+    pointer-events: none;
   }
-  .scale-preview svg {
-    width: 14px;
-    height: 14px;
-    color: var(--accent);
-  }
-  .mini-map {
-    min-width: 0;
-    flex: 1;
-    display: block;
-    width: 100%;
-    min-height: 0;
-    height: 100%;
-  }
-  .zoom-button {
-    font-size: 13px;
-    min-height: 32px;
-    color: #b4c9e5;
-  }
-  .zoom-button svg {
-    width: 15px;
-    height: 15px;
+  .lane .map-pivot {
+    display: none;
   }
   .map-stage {
     position: absolute;
