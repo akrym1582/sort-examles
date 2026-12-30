@@ -38,6 +38,7 @@ export function quick(m: Machine) {
     m.swap(boundary, hi)
     tape?.fix(boundary)
     tape?.markPivot()
+    tape?.round()
     split(lo, boundary - 1)
     split(boundary + 1, hi)
     tape?.release(3)
@@ -80,6 +81,7 @@ export function merge(m: Machine) {
         if (width * 2 >= n) tape?.fix(dest)
       }
     }
+    tape?.round()
   }
 }
 
@@ -108,5 +110,6 @@ export function heap(m: Machine) {
     tape?.fix(end)
     tape?.stage(2)
     siftDown(0, end)
+    tape?.round()
   }
 }

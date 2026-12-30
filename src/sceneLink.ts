@@ -22,7 +22,7 @@ export function sceneLink(base: string, { selected, input, step, speed }: Scene)
     order: input.order,
     seed: String(input.seed),
     step: String(step),
-    speed: String(speed),
+    speed: speed ? String(speed) : 'auto',
   })
     .toString()
     .replaceAll('%2C', ',')
@@ -50,6 +50,6 @@ export function readScene(search: string): Scene {
     input,
     selected: selected.length ? selected : [initialLineup[0]],
     step: unsigned(params.get('step'), 0),
-    speed: speeds.find((speed) => String(speed) === params.get('speed')) ?? 1,
+    speed: speeds.find((speed) => String(speed) === params.get('speed')) ?? 0,
   }
 }

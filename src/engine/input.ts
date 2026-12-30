@@ -1,4 +1,4 @@
-export const sizes = [8, 12, 16, 24, 32, 48, 64, 96] as const
+export const sizes = [8, 12, 16, 24, 32, 48, 64, 96, 10000] as const
 
 export const orders = {
   random: 'ランダム',
@@ -15,7 +15,7 @@ export interface Input {
   seed: number
 }
 
-export const initialInput: Input = { size: 24, order: 'random', seed: 802675 }
+export const initialInput: Input = { size: 10000, order: 'random', seed: 10422 }
 
 // 同じシードからは常に同じ配列を作る。比較モードで各レーンが乱数を引き直すのを防ぐ。
 export function createRandom(seed: number) {

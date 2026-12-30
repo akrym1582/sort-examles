@@ -1,10 +1,10 @@
 import { expect, it } from 'vite-plus/test'
 import { byId } from '../engine/catalog'
-import { record } from '../engine/machine'
+import { frameAt, record } from '../engine/machine'
 import { barsAt, layoutFor } from './layout'
 
 it('表示倍率やカメラの向きによらず、高さの比と中央揃えを維持する', () => {
-  const frame = record(byId('heap'), [1, 4, 3, 2]).frames[0]
+  const frame = frameAt(record(byId('heap'), [1, 4, 3, 2]), 0)
   for (const compact of [true, false]) {
     for (const flat of [true, false]) {
       const view = layoutFor(900, 360, frame.items.length, compact, flat)
@@ -19,7 +19,8 @@ it('表示倍率やカメラの向きによらず、高さの比と中央揃え�
 })
 
 it('連続した交換を逆向きに1手戻したときも、同じ2本が高さを保ち前後にすれ違う', () => {
-  const { frames } = record(byId('quick'), [2, 1, 3, 4, 5, 6, 7])
+  const trace = record(byId('quick'), [2, 1, 3, 4, 5, 6, 7])
+  const frames = trace.frames.map((_, index) => frameAt(trace, index))
   const i = frames.findIndex((f, index) => f.op === 'swap' && frames[index - 1].op === 'swap')
   expect(i).toBeGreaterThan(0)
   const view = layoutFor(1024, 480, 7, false, false)
@@ -36,7 +37,8 @@ it('連続した交換を逆向きに1手戻したときも、同じ2本が高�
 })
 
 it('完了時はすべての棒が同じ確定色で基準線に着地する', () => {
-  const { frames } = record(byId('bubble'), [3, 2, 4, 1])
+  const trace = record(byId('bubble'), [3, 2, 4, 1])
+  const frames = trace.frames.map((_, index) => frameAt(trace, index))
   const view = layoutFor(390, 250, 4, false, false)
   const bars = barsAt(frames.at(-1)!, frames.at(-2), 1, view, 4)
   for (const bar of bars) {

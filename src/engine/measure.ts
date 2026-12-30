@@ -1,3 +1,4 @@
+import { fullHistoryLimit } from './history'
 import { Machine, type Algorithm } from './machine'
 
 export interface Timing {
@@ -11,7 +12,10 @@ export interface Timing {
  */
 export function measure(algorithm: Algorithm, input: readonly number[]): Timing {
   const source = new Machine(input).items
-  const machines = Array.from({ length: 128 }, () => new Machine(input))
+  // 大きな配列の二乗時間ソートを128回ずつ測ると、待ち時間が数分になる。
+  const large = input.length > fullHistoryLimit
+  const groups = large ? 3 : 7
+  const machines = Array.from({ length: large ? 1 : 128 }, () => new Machine(input))
   const batch = () => {
     for (const machine of machines) {
       for (let i = 0; i < source.length; i++) machine.items[i] = source[i]
@@ -21,9 +25,9 @@ export function measure(algorithm: Algorithm, input: readonly number[]): Timing 
     return performance.now() - start
   }
 
-  for (let i = 0; i < 4; i++) batch()
+  for (let i = 0; i < (large ? 1 : 4); i++) batch()
   const samples: number[] = []
-  for (let round = 0; round < 7; round++) {
+  for (let round = 0; round < groups; round++) {
     let elapsed = 0
     let runs = 0
     // タイマーの精度が制限された環境でも必ず抜ける。
@@ -34,5 +38,12 @@ export function measure(algorithm: Algorithm, input: readonly number[]): Timing 
     samples.push((1000 * elapsed) / (runs * machines.length))
   }
   samples.sort((a, b) => a - b)
-  return { id: algorithm.id, micros: samples[3] }
+  return { id: algorithm.id, micros: samples[Math.floor(groups / 2)] }
+}
+
+export function formatTime(micros: number | undefined, millis = false) {
+  if (micros === undefined || !Number.isFinite(micros) || micros <= 0) return '—'
+  const time = millis ? micros / 1000 : micros
+  if (time < 0.01) return '<0.01'
+  return time.toFixed(time >= 1000 ? 0 : time >= 100 ? 1 : 2)
 }

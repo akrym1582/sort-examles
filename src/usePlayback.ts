@@ -1,37 +1,79 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { fullHistoryLimit } from './engine/history'
+import type { Trace } from './engine/machine'
 
-const baseDuration = 250
-export const speeds = [0.25, 0.5, 1, 2, 4, 8, 16, 32, 64]
+// 0 は停止ではなく「自動」。数値指定のときは1倍速が毎秒4コマ。
+export const speeds = [0, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64]
 
-/** 全レーンが同じステップ番号を参照する。先に完了した方式は末尾の手で待機する。 */
-export function usePlayback(last: number, initialStep = 0, initialSpeed = 1) {
-  const [index, setIndex] = useState(Math.min(initialStep, last))
+/** 実際の操作番号に対応するコマを探す。記録点の間なら直後のコマへ進める。 */
+export function indexForStep(trace: Trace, step: number) {
+  let lo = 0
+  let hi = trace.frames.length - 1
+  while (lo < hi) {
+    const middle = (lo + hi) >>> 1
+    if (trace.frames[middle].step < step) lo = middle + 1
+    else hi = middle
+  }
+  return lo
+}
+
+/** 一巡の長さが異なる場合は、全方式が基本動作を見せてから高速区間へ進む。 */
+export function pacing(traces: Trace[]) {
+  const longest = traces.reduce((a, b) => (a.total >= b.total ? a : b))
+  const last = longest.frames.length - 1
+  const firstPass = Math.max(...traces.map((trace) => trace.firstPass))
+  const slow = Math.min(last, 10)
+  const turn = Math.max(slow, indexForStep(longest, firstPass))
+  return { longest, last, slow, turn }
+}
+
+export function frameDuration(index: number, speed: number, slow: number, turn: number) {
+  if (speed) return 250 / speed
+  if (index < slow) return 550
+  // 長い1巡目は徐々にテンポを上げる。以降は1コマあたりの実操作数も増える。
+  if (index < turn) {
+    const cruise = Math.min(140, Math.max(26, 9800 / (turn - slow)))
+    return cruise + (260 - cruise) * Math.exp(-(index - slow) / 6)
+  }
+  if (index === turn) return 1250
+  return 22
+}
+
+export function usePlayback(traces: Trace[], initialStep = 0, initialSpeed = 0) {
+  const { longest, last, slow, turn } = pacing(traces)
+  const pending = traces.some((trace) => trace.pending)
+  const [position, setPosition] = useState(initialStep)
   const [running, setRunning] = useState(false)
   const [speed, setSpeed] = useState(initialSpeed)
-  const step = Math.min(index, last)
-  const done = step === last
+  const step = indexForStep(longest, position)
+  const done = step === last && !pending
   const playing = running && !done
-  const duration = baseDuration / speed
+  const duration = frameDuration(step, speed, slow, turn)
+  const currentIndex = useEffectEvent(() => step)
 
   useEffect(() => {
-    if (!playing) return
+    if (!playing || pending) return
     let id = 0
     let previous = performance.now()
     let remainder = 0
+    let cursor = currentIndex()
     const advance = (now: number) => {
-      // タブ復帰で一気に末尾へ飛ばないようにする。高速再生では複数手をまとめて送る。
+      // 表示が重くても経過時間を繰り越す。タブ復帰時には一気に末尾へ飛ばないよう制限。
       remainder += Math.min(200, Math.max(0, now - previous))
       previous = now
-      const count = Math.floor(remainder / duration)
-      if (count) {
-        setIndex((i) => Math.min(last, i + count))
-        remainder -= count * duration
+      const start = cursor
+      while (cursor < last) {
+        const interval = frameDuration(cursor, speed, slow, turn)
+        if (remainder < interval) break
+        remainder -= interval
+        cursor++
       }
-      id = requestAnimationFrame(advance)
+      if (cursor !== start) setPosition(longest.frames[cursor].step)
+      if (cursor < last) id = requestAnimationFrame(advance)
     }
     id = requestAnimationFrame(advance)
     return () => cancelAnimationFrame(id)
-  }, [playing, duration, last])
+  }, [playing, pending, speed, last, slow, turn, longest])
 
   useEffect(() => {
     const pauseOnHide = () => {
@@ -43,19 +85,35 @@ export function usePlayback(last: number, initialStep = 0, initialSpeed = 1) {
 
   function seek(to: number) {
     setRunning(false)
-    setIndex(Math.max(0, Math.min(last, to)))
+    setPosition(longest.frames[Math.max(0, Math.min(last, to))].step)
   }
   function toggle() {
-    if (done) setIndex(0)
+    if (done) setPosition(0)
     setRunning(!playing)
   }
 
+  const rateLabel = speed
+    ? speed + '×'
+    : !playing
+      ? '自動'
+      : step < slow
+        ? '低速'
+        : step < turn
+          ? '加速中'
+          : '高速'
   return {
     step,
     last,
+    position: longest.frames[step].step,
+    total: longest.total,
+    sampled: longest.size > fullHistoryLimit,
+    pending,
     done,
     playing,
     speed,
+    rateLabel,
+    overview: step > turn && !done,
+    turn,
     duration,
     seek,
     toggle,

@@ -7,8 +7,11 @@ import {
   Maximize2,
   SlidersHorizontal,
 } from 'lucide-react'
+import { useState, type PointerEvent } from 'react'
+import { focusCount } from '../stage/focus'
+import { ArrayMap } from '../stage/Map'
 import { frameAt, type Trace } from '../engine/machine'
-import type { Timings } from '../engine/useTimings'
+import type { Timings } from '../engine/useExperiment'
 import { Stage, type ViewOptions } from '../stage/Stage'
 import type { Player } from '../usePlayback'
 import { Stats } from './Stats'
@@ -36,18 +39,71 @@ export function Legend({ pivot = true }: { pivot?: boolean }) {
   )
 }
 
+// 自動では最初の一巡を拡大し、その後は全体の整列を映す。手動で選んだ画角を優先する。
+function useOverview(player: Player) {
+  const [choice, change] = useState<boolean | null>(null)
+  const wide = player.sampled && (choice ?? player.overview)
+  return { wide, toggle: () => change(!wide) }
+}
+
+function Overview({ trace, step }: { trace: Trace; step: number }) {
+  const [index, setIndex] = useState<number>()
+  const frame = frameAt(trace, step)
+  function inspect(e: PointerEvent<HTMLDivElement>) {
+    const bounds = e.currentTarget.getBoundingClientRect()
+    const fraction = Math.min(1, Math.max(0, (e.clientX - bounds.left) / bounds.width))
+    setIndex(Math.round(fraction * (trace.size - 1)))
+  }
+  return (
+    <div
+      className="map-stage"
+      onPointerMove={inspect}
+      onPointerDown={inspect}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'touch') setIndex(undefined)
+      }}
+    >
+      <ArrayMap trace={trace} step={step} />
+      {index !== undefined && (
+        <div className="map-guide" style={{ left: (index / (trace.size - 1)) * 100 + '%' }}>
+          <i style={{ bottom: (frame.items[index].value / trace.maximum) * 100 + '%' }} />
+          <span className={index < trace.size / 2 ? 'start' : 'end'}>
+            {(index + 1).toLocaleString('ja-JP')} 番目　値{' '}
+            {frame.items[index].value.toLocaleString('ja-JP')}
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Solo({ player, trace, choose, lesson, cycle, timings, view }: SoloProps) {
+  const { wide, toggle } = useOverview(player)
   const { algorithm: a } = trace
   const frame = frameAt(trace, player.step)
   const title = frame.op === 'done' ? '整列完了' : a.lessons[frame.phase][0]
+  // 高速区間では毎秒数十回変化する操作式の代わりに、見どころと進捗を固定位置で示す。
+  const accelerating = player.playing && !player.speed && player.step === player.turn
+  const fast = player.playing && player.duration < 120
+  const showProgress = player.sampled && (fast || accelerating)
   const [heading, explanation] =
-    player.playing && frame.section ? frame.section : [title, frame.text]
+    showProgress && player.step >= player.turn
+      ? [accelerating ? '一巡完了' : '高速再生', a.highlight]
+      : player.playing && frame.section
+        ? frame.section
+        : [title, frame.text]
+  const percent = ((100 * frame.step) / Math.max(1, trace.total)).toFixed(1)
   return (
     <section className="exhibit solo" aria-label="ソートの解説">
       <div className="scene-head">
         <div>
           <div className="eyebrow" lang="en">
             {a.english}
+            {player.sampled && (
+              <span className="camera-label" lang="ja">
+                {wide ? '全体図' : '注目' + focusCount + '本'}
+              </span>
+            )}
           </div>
           <h1>
             <button
@@ -70,12 +126,37 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
             </button>
           </div>
         </div>
+        {player.sampled && (
+          <button
+            className="scale-preview"
+            aria-label={wide ? '注目する棒を拡大' : '全体図を拡大'}
+            onClick={toggle}
+          >
+            <span>
+              {wide
+                ? '注目 ' + focusCount + ' 本'
+                : '全体 ' + trace.size.toLocaleString('ja-JP') + ' 件'}
+              <Maximize2 />
+            </span>
+            <ArrayMap trace={trace} step={player.step} mini bars={wide} />
+          </button>
+        )}
         <Stats trace={trace} step={player.step} time={timings[a.id]} />
       </div>
 
       <div className="theater">
-        <Stage trace={trace} step={player.step} view={view} duration={player.duration} />
-        {frame.cue && (
+        {wide ? (
+          <Overview trace={trace} step={player.step} />
+        ) : (
+          <Stage trace={trace} step={player.step} view={view} duration={player.duration} />
+        )}
+        {showProgress && (
+          <div className="operation-cue" data-op="progress">
+            <span>{accelerating ? 'ここから加速' : '全操作の進捗'}</span>
+            <strong>{percent}%</strong>
+          </div>
+        )}
+        {!showProgress && frame.cue && (
           <div className="operation-cue" data-op={frame.op}>
             <span>{frame.cue[0]}</span>
             <strong>{frame.cue[1]}</strong>
@@ -115,6 +196,7 @@ interface CompareProps extends ExhibitProps {
 }
 
 export function Compare({ traces, player, choose, timings, focus, view }: CompareProps) {
+  const { wide, toggle } = useOverview(player)
   return (
     <section className="exhibit compare" aria-label="ソートの並列比較">
       <div className="compare-head flex items-center">
@@ -123,6 +205,12 @@ export function Compare({ traces, player, choose, timings, focus, view }: Compar
           <SlidersHorizontal />
           比較するソートを選択
         </button>
+        {player.sampled && (
+          <button className="inline-button zoom-button" onClick={toggle}>
+            <Maximize2 />
+            {wide ? '注目24本へ' : '全体図へ'}
+          </button>
+        )}
         <Legend pivot={traces.some(({ algorithm }) => algorithm.id === 'quick')} />
       </div>
       <div className={'lanes count-' + traces.length}>
@@ -152,18 +240,22 @@ export function Compare({ traces, player, choose, timings, focus, view }: Compar
                     a.lessons[frame.phase][0]
                   )}
                   <strong>
-                    {step.toLocaleString('ja-JP')} /{' '}
-                    {(trace.frames.length - 1).toLocaleString('ja-JP')}
+                    {frame.step.toLocaleString('ja-JP')} /{' '}
+                    {trace.pending ? '準備中' : trace.total.toLocaleString('ja-JP')}
                   </strong>
                 </span>
               </div>
               <div className="theater">
-                <Stage trace={trace} step={step} view={view} duration={player.duration} compact />
+                {wide ? (
+                  <Overview trace={trace} step={step} />
+                ) : (
+                  <Stage trace={trace} step={step} view={view} duration={player.duration} compact />
+                )}
               </div>
               <Stats trace={trace} step={step} time={timings[a.id]} />
               <div
                 className="lane-progress"
-                style={{ width: (step * 100) / (trace.frames.length - 1) + '%' }}
+                style={{ width: (frame.step * 100) / Math.max(trace.total, 1) + '%' }}
               />
             </article>
           )

@@ -33,6 +33,7 @@ function distribute(m: Machine, buckets: number, place?: number) {
       ['度数表', `${key} → ${counts[key]} 個`],
     )
   }
+  if (!place) tape?.round()
   tape?.stage(1)
   tape?.narrate('置き場所を計算', '個数を順に足して、各グループの右端を決めます。')
   for (let i = 1; i < counts.length; i++) {
@@ -64,6 +65,7 @@ function distribute(m: Machine, buckets: number, place?: number) {
     if (!place) tape?.fix(i)
   }
   tape?.release(buckets + items.length)
+  tape?.round()
 }
 
 export function counting(m: Machine) {

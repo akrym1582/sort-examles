@@ -64,24 +64,28 @@ export function Console({
     <footer className="console" aria-label="再生コントロール">
       <div className="timeline flex items-center">
         <span className="step-label" lang="en">
-          STEP <strong>{p.step.toLocaleString('ja-JP')}</strong>
+          STEP <strong>{p.position.toLocaleString('ja-JP')}</strong>
           <span>/</span>
-          {p.last.toLocaleString('ja-JP')}
+          {p.pending ? '準備中' : p.total.toLocaleString('ja-JP')}
         </span>
         <input
           type="range"
           aria-label="再生位置"
           min={0}
-          max={p.last}
+          max={Math.max(1, p.last)}
+          disabled={p.pending}
+          aria-valuetext={p.position.toLocaleString('ja-JP') + ' 手目'}
           value={p.step}
-          style={{ '--position': `${(100 * p.step) / p.last}%` } as React.CSSProperties}
+          style={
+            { '--position': `${(100 * p.step) / Math.max(1, p.last)}%` } as React.CSSProperties
+          }
           onChange={(e) => p.seek(Number(e.target.value))}
         />
         <button
           className="icon-button jump-end"
           title="最後の手へ"
           aria-label="最後の手へ"
-          disabled={p.done}
+          disabled={p.done || p.pending}
           onClick={() => p.seek(p.last)}
         >
           <ChevronsRight />
@@ -97,13 +101,13 @@ export function Console({
               <>
                 <Layers />
                 <span>要素数</span>
-                <strong>{input.size}</strong>
+                <strong>{input.size.toLocaleString('ja-JP')}</strong>
               </>
             }
           >
             {sizes.map((n) => (
               <option key={n} value={n}>
-                {n} 本
+                {n.toLocaleString('ja-JP')} 本
               </option>
             ))}
           </Select>
@@ -146,8 +150,8 @@ export function Console({
           <button
             className="icon-button"
             disabled={p.step === 0}
-            title="1手戻る (←)"
-            aria-label="1手戻る"
+            title={p.sampled ? '1コマ戻る (←)' : '1手戻る (←)'}
+            aria-label={p.sampled ? '1コマ戻る' : '1手戻る'}
             onClick={() => p.seek(p.step - 1)}
           >
             <StepBack fill="currentColor" />
@@ -168,9 +172,9 @@ export function Console({
           </button>
           <button
             className="icon-button"
-            disabled={p.done}
-            title="1手進む (→)"
-            aria-label="1手進む"
+            disabled={p.done || p.pending}
+            title={p.sampled ? '1コマ進む (→)' : '1手進む (→)'}
+            aria-label={p.sampled ? '1コマ進む' : '1手進む'}
             onClick={() => p.seek(p.step + 1)}
           >
             <StepForward fill="currentColor" />
@@ -183,13 +187,13 @@ export function Console({
             display={
               <>
                 <Gauge />
-                <strong>{p.speed}×</strong>
+                <strong>{p.rateLabel}</strong>
               </>
             }
           >
             {speeds.map((n) => (
               <option value={n} key={n}>
-                {n}×
+                {n ? n + '×' : '自動加速'}
               </option>
             ))}
           </Select>

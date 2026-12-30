@@ -7,10 +7,10 @@ import { Lesson } from './components/Lesson'
 import { Picker } from './components/Picker'
 import { Results } from './components/Results'
 import { Share } from './components/Share'
-import { algorithms, byId } from './engine/catalog'
+import { algorithms } from './engine/catalog'
 import { createInput, type Input } from './engine/input'
-import { frameAt, record } from './engine/machine'
-import { useTimings } from './engine/useTimings'
+import { frameAt } from './engine/machine'
+import { useExperiment } from './engine/useExperiment'
 import { initialLineup, readScene } from './sceneLink'
 import type { ViewOptions } from './stage/Stage'
 import { usePlayback } from './usePlayback'
@@ -35,10 +35,9 @@ export function App() {
   // 入力は全方式で共通。操作履歴は表示中の方式だけを生成し、再生位置には依存させない。
   const values = useMemo(() => createInput(input), [input])
   const selected = useMemo(() => (compare ? lineup : [single]), [compare, lineup, single])
-  const traces = useMemo(() => selected.map((id) => record(byId(id), values)), [selected, values])
-  const stats = useTimings(values)
-  const last = Math.max(...traces.map((t) => t.frames.length - 1))
-  const player = usePlayback(last, entry.step, entry.speed)
+  const stats = useExperiment(values, selected, overlay === 'results')
+  const { traces } = stats
+  const player = usePlayback(traces, entry.step, entry.speed)
   const sound = useSound(frameAt(traces[0], player.step))
   const close = () => setOverlay(null)
   function open(target: Overlay) {
@@ -122,7 +121,7 @@ export function App() {
           player.seek(0)
           break
         case 'end':
-          player.seek(last)
+          player.seek(player.last)
           break
         case 'm':
           if (sound.available && !e.repeat) sound.toggle()
@@ -153,6 +152,11 @@ export function App() {
         sound={sound}
       />
       <main>
+        {stats.failed && (
+          <p className="worker-warning" role="alert">
+            計測の準備に失敗しました。ページを再読み込みしてください。
+          </p>
+        )}
         {compare ? (
           <Compare traces={traces} focus={focus} {...common} />
         ) : (
@@ -170,7 +174,10 @@ export function App() {
       />
       {overlay === 'guide' && <Guide close={close} />}
       {overlay === 'share' && (
-        <Share close={close} scene={{ selected, input, step: player.step, speed: player.speed }} />
+        <Share
+          close={close}
+          scene={{ selected, input, step: player.position, speed: player.speed }}
+        />
       )}
       {overlay === 'settings' && <Settings options={view} update={setView} close={close} />}
       {overlay === 'lesson' && (

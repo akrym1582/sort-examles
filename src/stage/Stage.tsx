@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Frame, Trace } from '../engine/machine'
 import { frameAt } from '../engine/machine'
+import { focusFrame } from './focus'
 import { barsAt, layoutFor, type Bar, type Layout } from './layout'
 import { drawLights, drawPrisms, drawSet } from './light'
 import type { createScene } from './webgl'
@@ -40,6 +41,7 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
   let labels: CanvasRenderingContext2D
   let props: StageProps | undefined
   let frame: Frame
+  let positions: number[]
   let view: Layout
   let ratio: number
   let animation = 0
@@ -51,7 +53,7 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
   function drawText() {
     const { width, height, unit, depth, pitch, baseline } = view
     labels.clearRect(0, 0, width, height)
-    const showAll = props?.view.values && unit >= (compact ? 15 : 18)
+    const showAll = props?.view.values && unit >= (maximum > 999 ? 38 : compact ? 15 : 18)
     marker.hidden = compact || frame.pivot === undefined
     for (const bar of bars) {
       const i = bar.index
@@ -63,17 +65,21 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
         const numeric = hovered || showAll || unit < 28
         const label = numeric ? String(frame.items[i].value) : 'PIVOT'
         if (markerLabel.textContent !== label) markerLabel.textContent = label
-        const margin = numeric ? 14 : 34
+        const margin = numeric ? Math.max(14, label.length * 4 + 3) : 34
         const x = Math.min(width - margin, Math.max(bar.x, margin))
         marker.style.left = x + 'px'
         marker.style.top = Math.max(y - 7, 30) + 'px'
         marker.style.setProperty('--tip-offset', bar.x - x + 'px')
         continue
       }
-      if (!hovered && !showAll && !bar.active) continue
+      if (!hovered && !showAll && (!bar.active || (unit < 33 && maximum > 999))) continue
       if (compact && !hovered && (!showAll || unit < 14)) continue
-      const value = String(frame.items[i].value)
-      const textX = Math.max(12, Math.min(width - 12, bar.x))
+      const value =
+        hovered && maximum > 999
+          ? (positions[i] + 1).toLocaleString('ja-JP') + ' 番　' + frame.items[i].value
+          : String(frame.items[i].value)
+      const margin = Math.max(12, value.length * 4.1 + 5)
+      const textX = Math.max(margin, Math.min(width - margin, bar.x))
       const textY = Math.max(11, y - 12)
       const focus = hovered || bar.active
       labels.textAlign = 'center'
@@ -166,9 +172,11 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
       const old = props
       const previous = frame
       props = next
-      frame = frameAt(next.trace, next.step)
+      const focus = focusFrame(frameAt(next.trace, next.step))
+      frame = focus.frame
+      positions = focus.positions
       if (next.trace !== old?.trace || next.view.flat !== old.view.flat) {
-        maximum = Math.max(1, ...next.trace.frames[0].items.map((item) => item.value))
+        maximum = next.trace.maximum
         hover = -1
         cancelAnimationFrame(animation)
         resize()
@@ -210,7 +218,7 @@ export function Stage(props: StageProps) {
   const root = useRef<HTMLDivElement>(null)
   const stage = useRef<ReturnType<typeof mountStage> | null>(null)
   const { trace, step, compact } = props
-  const frame = frameAt(trace, step)
+  const { frame } = focusFrame(frameAt(trace, step))
 
   useLayoutEffect(() => {
     const handle = mountStage(root.current!, !!compact)
@@ -226,7 +234,9 @@ export function Stage(props: StageProps) {
       className="stage"
       ref={root}
       role="img"
-      aria-label={`${trace.algorithm.name} の配列　${frame.items.map((v) => v.value).join('、')}`}
+      data-size={trace.size}
+      data-displayed={frame.items.length}
+      aria-label={`${trace.algorithm.name} の配列　${trace.size === frame.items.length ? '' : '全' + trace.size.toLocaleString('ja-JP') + '本の注目部分　'}${frame.items.map((v) => v.value).join('、')}`}
     >
       <canvas aria-hidden="true" />
       <canvas aria-hidden="true" />

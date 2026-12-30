@@ -55,7 +55,8 @@ describe.each(algorithms)('$name', (algorithm) => {
         writes = 0,
         swaps = 0,
         buffers = 0
-      for (const frame of trace.frames) {
+      for (const i of trace.frames.keys()) {
+        const frame = frameAt(trace, i)
         if (frame.op !== 'ready' && frame.op !== 'done') {
           expect(frame.cue?.[1]).toBeTruthy()
           expect(frame.section?.[1]).toBeTruthy()
@@ -97,7 +98,10 @@ it('補助記憶は作業領域の最大同時使用数で数える', () => {
 
 it('退避した挿入キーや補助配列の比較では、上書き済みの棒を比較対象にしない', () => {
   const insert = record(byId('insertion'), [3, 2, 1])
-  const held = insert.frames.find((frame) => frame.cue?.[1] === '2 > 1')
+  const held = frameAt(
+    insert,
+    insert.frames.findIndex((frame) => frame.cue?.[1] === '2 > 1'),
+  )
   expect(held?.active).toEqual([0])
   expect(held?.items.map((item) => item.value)).toEqual([2, 3, 3])
   const merge = record(byId('merge'), [4, 2, 3, 1])

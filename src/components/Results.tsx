@@ -1,13 +1,14 @@
 import { ArrowDown, ArrowUp, RefreshCw } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { algorithms } from '../engine/catalog'
-import { record } from '../engine/machine'
-import { formatTime, type useTimings } from '../engine/useTimings'
+import { fullHistoryLimit } from '../engine/history'
+import { formatTime } from '../engine/measure'
+import type { useExperiment } from '../engine/useExperiment'
 import { Dialog } from './Dialog'
 
 interface ResultsProps {
   input: number[]
-  stats: ReturnType<typeof useTimings>
+  stats: ReturnType<typeof useExperiment>
   focus: (id: string) => void
   close: () => void
 }
@@ -26,26 +27,24 @@ type Metric = (typeof columns)[number][0]
 export function Results({ input, stats, focus, close }: ResultsProps) {
   const [sort, setSort] = useState<Metric>('operations')
   const [ascending, setAscending] = useState(true)
-  const totals = useMemo(
-    () =>
-      algorithms.map((a) => {
-        // 集計後は全12種のフレームを保持せず、最終カウンタだけを残す。
-        const { frames, peakBytes } = record(a, input)
-        const { comparisons, writes, swaps, buffers } = frames[frames.length - 1]
-        return {
-          id: a.id,
-          name: a.name,
-          comparisons,
-          writes,
-          swaps,
-          buffers,
-          operations: frames.length - 2,
-          bytes: peakBytes,
-        }
-      }),
-    [input],
-  )
-  const rows = totals.map((r) => ({ ...r, micros: stats.timings[r.id] }))
+  const large = input.length > fullHistoryLimit
+  const rows = algorithms.map(({ id, name }) => {
+    // 集計には最後のカウンターを使う。表示用に間引いたフレーム数と操作数は一致しない。
+    const trace = stats.recordings[id]
+    const end = trace?.frames.at(-1)
+    return {
+      id,
+      name,
+      comparisons: end?.comparisons,
+      writes: end?.writes,
+      swaps: end?.swaps,
+      buffers: end?.buffers,
+      operations: end ? end.step - 1 : undefined,
+      bytes: trace?.peakBytes,
+      micros: stats.timings[id],
+    }
+  })
+  const finished = rows.filter((row) => row.micros !== undefined).length
   rows.sort((a, b) => {
     if (a[sort] === undefined) return b[sort] === undefined ? 0 : 1
     if (b[sort] === undefined) return -1
@@ -55,10 +54,10 @@ export function Results({ input, stats, focus, close }: ResultsProps) {
   return (
     <Dialog title="計測結果" label="Performance" close={close} size="wide">
       <div className="results-head flex items-center justify-between gap-2">
-        <p>同じ {input.length} 本を最後まで並べた結果</p>
+        <p>同じ {input.length.toLocaleString('ja-JP')} 本の整列結果</p>
         <button className="inline-button" disabled={measuring} onClick={stats.remeasure}>
           <RefreshCw className={measuring ? 'animate-spin' : ''} />
-          {measuring ? '計測中' : '再計測'}
+          {measuring ? '計測中 ' + finished + '/' + rows.length : '再計測'}
         </button>
       </div>
       {stats.failed && (
@@ -83,7 +82,8 @@ export function Results({ input, stats, focus, close }: ResultsProps) {
                       setAscending(sort !== key || !ascending)
                     }}
                   >
-                    {sort === key && (ascending ? <ArrowUp /> : <ArrowDown />)} {label}
+                    {sort === key && (ascending ? <ArrowUp /> : <ArrowDown />)}{' '}
+                    {large && key === 'micros' ? '実測 (ms)' : label}
                   </button>
                 </th>
               ))}
@@ -97,7 +97,9 @@ export function Results({ input, stats, focus, close }: ResultsProps) {
                 </th>
                 {columns.map(([key]) => (
                   <td key={key} className={key === sort ? 'sorted' : ''}>
-                    {key === 'micros' ? formatTime(row[key]) : row[key].toLocaleString('ja-JP')}
+                    {key === 'micros'
+                      ? formatTime(row[key], large)
+                      : (row[key]?.toLocaleString('ja-JP') ?? '—')}
                   </td>
                 ))}
               </tr>
@@ -121,8 +123,10 @@ export function Results({ input, stats, focus, close }: ResultsProps) {
         </p>
         <p>
           <b>実測時間</b>　この端末の Web Worker
-          で、入力の準備・履歴の記録・描画を除き、同じ処理を繰り返します。予熱後に128回単位で計7組を測り、1回あたりの時間の中央値を表示します。1
-          μs は100万分の1秒です。端末の負荷や計時精度で結果は変動します。
+          で、入力の準備・履歴の記録・描画を除き、同じ処理を繰り返します。ウォームアップ後に
+          {large ? '1回単位で3組' : '128回単位で7組'}を測り、1回あたりの時間の中央値を表示します。
+          {large ? '1 ms は1,000分の1秒' : '1 μs は100万分の1秒'}
+          です。端末の負荷や計時精度で結果は変動します。
         </p>
       </details>
     </Dialog>

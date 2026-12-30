@@ -21,7 +21,7 @@ it('無効な値を既定値に戻し、選択は登録済みの重複しない6
     selected: ['quick'],
     input: initialInput,
     step: 0,
-    speed: 1,
+    speed: 0,
   })
   expect(
     readScene('?sort=heap,heap,none,quick,bubble,radix,merge,shell,selection').selected,

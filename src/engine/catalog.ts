@@ -19,6 +19,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n²)',
     space: 'O(log n) 平均',
     stable: false,
+    highlight: '分けた区間の中でも同じ処理を繰り返し、ピボットの位置が次々と決まります。',
     intro:
       '基準となる値を1つ決め、より小さい値とそれ以外に分けます。分けた先でも同じ手順を繰り返します。',
     lessons: [
@@ -38,6 +39,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n²)',
     space: 'O(1)',
     stable: true,
+    highlight: '1周するたびに大きい値が右端に届き、右から順に確定します。',
     intro: '隣り合う要素だけを交換して、最も大きい値を泡のように端まで移動させます。',
     lessons: [
       ['隣同士を比較', '左端から順に、隣り合う2つの値を比較します。'],
@@ -56,6 +58,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n log n)',
     space: 'O(n)',
     stable: true,
+    highlight: '結合する列の幅が倍になるたび、短い右上がりの列がつながっていきます。',
     intro: '小さな整列済みの列を2つずつ結合し、1本の長い整列済みの列を作ります。',
     lessons: [
       ['2列を退避', 'まず長さ1の列から始めます。隣の列と合わせて補助配列にコピーします。'],
@@ -74,6 +77,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n log n)',
     space: 'O(1)',
     stable: false,
+    highlight: '先頭に集めた最大値を右端へ送り、残った範囲でヒープを作り直します。',
     intro: '配列を木に見立て、親が子以上になる「最大ヒープ」を作ります。根に最大値が集まります。',
     lessons: [
       [
@@ -95,6 +99,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n²)',
     space: 'O(1)',
     stable: true,
+    highlight: '次の値を差し込むたびに、左側の整列済みの列が1本ずつ伸びます。',
     intro: 'トランプの手札を整えるように、左の整列済みの列へ次の1本を差し込みます。',
     lessons: [
       ['挿入先を探す', '次の値を一時的に取り出し、左隣から順番に比べます。'],
@@ -113,6 +118,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n²)',
     space: 'O(1)',
     stable: false,
+    highlight: '未整列の範囲をすべて調べ、見つけた最小値を左から順に置きます。',
     intro: '残った要素の中から最も小さいものを選び、順番に左へ並べます。',
     lessons: [
       ['候補を選択', '未整列の区間の先頭を、最小値の候補にします。'],
@@ -131,6 +137,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n²)',
     space: 'O(1)',
     stable: false,
+    highlight: '比較の間隔を半分ずつ縮めて、離れた要素の乱れから直していきます。',
     intro: '離れた要素を取り出して挿入ソートを繰り返し、徐々に近い位置の乱れを直します。',
     lessons: [
       ['間隔を空けて比較', '最初の間隔は要素数の半分です。同じ間隔で並ぶ要素を1つの列と考えます。'],
@@ -152,6 +159,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n²)',
     space: 'O(1)',
     stable: true,
+    highlight: '大きい値を右へ、小さい値を左へ。往復するたびに両端から確定します。',
     intro: 'バブルソートの向きを1周ごとに反転し、最大値と最小値を交互に確定します。',
     lessons: [
       ['右へ進む', '左から右へ隣り合う値を比べ、最大値を右端まで運びます。'],
@@ -170,6 +178,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n²)',
     space: 'O(1)',
     stable: false,
+    highlight: '間隔を狭めながら交換し、最後は隣同士を比べて仕上げます。',
     intro: '離れた2本をくしの歯のように一定間隔で比べ、間隔をだんだん小さくします。',
     lessons: [
       ['間隔を決定', '前の間隔を 1.3 で割り、小数点以下を切り捨てます。初期値は要素数です。'],
@@ -188,6 +197,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n²)',
     space: 'O(1)',
     stable: true,
+    highlight: '二分探索で挿入位置を決め、後ろの値をずらして左の列を伸ばします。',
     intro: '挿入ソートの挿入先探しを、整列済みの列に対する二分探索で行います。',
     lessons: [
       ['二分探索', '整列した範囲の中央と比較し、候補を半分ずつ絞ります。'],
@@ -206,6 +216,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(n + k)',
     space: 'O(n + k)',
     stable: true,
+    highlight: '出現回数を足して置き場所を求め、補助配列からまとめて書き戻します。',
     intro: '整数の出現回数から各値の置き場所を決めます。値の範囲が狭いときに有効です。',
     lessons: [
       ['個数を数える', '最大値を探して表を用意し、各値が何回出てくるか数えます。'],
@@ -224,6 +235,7 @@ export const algorithms: readonly Algorithm[] = [
     worst: 'O(d(n + b))',
     space: 'O(n + b)',
     stable: true,
+    highlight: '下の桁で決まった順序を保ち、上の桁へと分類を進めます。',
     intro: '整数を下の桁から順に分類します。前の桁で整えた順序を保つのがポイントです。',
     lessons: [
       ['桁ごとに数える', '最大値から桁数を確認し、まず1の位の数字ごとに個数を数えます。'],

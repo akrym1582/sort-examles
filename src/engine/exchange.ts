@@ -20,6 +20,7 @@ export function bubble(m: Machine) {
       }
     }
     tape?.fix(end)
+    tape?.round()
     if (!moved) break
   }
 }
@@ -41,6 +42,7 @@ export function selection(m: Machine) {
     tape?.stage(2)
     m.swap(i, min)
     tape?.fix(i)
+    tape?.round()
   }
 }
 
@@ -74,6 +76,7 @@ export function cocktail(m: Machine) {
     }
     if (!moved) break
     tape?.fix(lo++)
+    tape?.round()
   }
 }
 
@@ -100,5 +103,6 @@ export function comb(m: Machine) {
         moved = true
       }
     }
+    tape?.round()
   }
 }

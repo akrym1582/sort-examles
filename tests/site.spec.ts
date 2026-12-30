@@ -10,7 +10,7 @@ async function launch(page: Page) {
   page.on('response', (response) => {
     if (response.status() >= 400) errors.push(response.url())
   })
-  const response = await page.goto('./')
+  const response = await page.goto('./?size=24&seed=802675')
   expect(response?.ok()).toBe(true)
   await expect(page.getByRole('heading', { name: /クイックソート/ })).toBeVisible()
   await expect(page.locator('.stats dd').last()).toHaveText(/[0-9]+\.[0-9]+μs/)

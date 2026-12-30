@@ -14,7 +14,10 @@ function insertWithGap(m: Machine, gap: number) {
       j -= gap
     }
     tape?.stage(2)
-    if (j !== i) m.write(j, key)
+    if (j !== i) {
+      m.write(j, key)
+      if (gap === 1) tape?.round()
+    }
   }
 }
 
@@ -36,6 +39,7 @@ export function shell(m: Machine) {
         : `${gap} 本おきの要素を1つの列とみなし、挿入ソートをかけます。`,
     )
     insertWithGap(m, gap)
+    m.tape?.round()
   }
 }
 
@@ -58,6 +62,9 @@ export function binaryInsertion(m: Machine) {
     tape?.stage(1)
     for (let j = i; j > lo; j--) m.write(j, items[j - 1])
     tape?.stage(2)
-    if (lo !== i) m.write(lo, key)
+    if (lo !== i) {
+      m.write(lo, key)
+      tape?.round()
+    }
   }
 }

@@ -23,8 +23,8 @@ export function Share({ scene, close }: { scene: Scene; close: () => void }) {
     <Dialog label="Share" title="この場面を共有" close={close}>
       <p className="body-text">{scene.selected.map((id) => byId(id).name).join('・')}</p>
       <p className="my-3 text-sm text-accent">
-        {orders[scene.input.order]}　{scene.input.size} 本　STEP{' '}
-        {scene.step.toLocaleString('ja-JP')}　{scene.speed}×
+        {orders[scene.input.order]}　{scene.input.size.toLocaleString('ja-JP')} 本　STEP{' '}
+        {scene.step.toLocaleString('ja-JP')}　{scene.speed ? scene.speed + '×' : '自動加速'}
       </p>
       <input
         ref={field}

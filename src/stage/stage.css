@@ -508,3 +508,196 @@
     }
   }
 }
+
+@layer components {
+  .camera-label {
+    display: inline-flex;
+    align-items: center;
+    letter-spacing: 0.05em;
+    font-size: 11px;
+    font-weight: 600;
+    color: #b6c7e6;
+    padding-left: 12px;
+    border-left: 1px solid #b7cfef55;
+  }
+  .scale-preview {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: min(21vw, 380px);
+    min-width: 0;
+    height: clamp(84px, 10.5vh, 120px);
+    align-self: center;
+    margin: 0 2.5vw;
+    border-radius: 10px;
+    border: 1px solid #799dd94f;
+    background: linear-gradient(120deg, #081426ae, #0f1230b8);
+    padding: 8px 12px 10px;
+  }
+  .scale-preview:hover {
+    border-color: #43defd99;
+    background-color: #14294d;
+  }
+  .scale-preview span {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #b4c9e5;
+    white-space: nowrap;
+    line-height: 1.35;
+    gap: 4px;
+  }
+  .scale-preview svg {
+    width: 14px;
+    height: 14px;
+    color: var(--accent);
+  }
+  .mini-map {
+    min-width: 0;
+    flex: 1;
+    display: block;
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+  }
+  .zoom-button {
+    font-size: 13px;
+    min-height: 32px;
+    color: #b4c9e5;
+  }
+  .zoom-button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .map-stage {
+    position: absolute;
+    inset: 10% max(8.5vw, 60px) 21%;
+    background:
+      linear-gradient(0deg, #0d2b6757, transparent 80%),
+      linear-gradient(#769cdb16 1px, transparent 1px),
+      linear-gradient(90deg, #769cdb16 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      100% 20%,
+      10% 100%;
+    border-left: 1px solid #547dbc62;
+    border-bottom: 1px solid #547dbc62;
+    animation: map-reveal 0.35s ease-out;
+  }
+  @keyframes map-reveal {
+    from {
+      opacity: 0.3;
+      transform: scale(0.985);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .full-map {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 1px 5px #2571fff0);
+  }
+  .lane .map-stage {
+    inset: 8% 5% 9%;
+  }
+  .lane .full-map {
+    filter: none;
+  }
+  .worker-warning {
+    position: fixed;
+    inset: 10px auto auto 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    background: #7a244a;
+    border-radius: 8px;
+    color: white;
+    padding: 10px;
+  }
+}
+
+@layer components {
+  .map-stage {
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+  .solo .map-stage::before,
+  .solo .map-stage::after {
+    position: absolute;
+    top: 100%;
+    font-size: 12px;
+    padding-top: 6px;
+    color: #b2c1dd;
+    letter-spacing: 0.06em;
+    pointer-events: none;
+  }
+  .solo .map-stage::before {
+    content: '↑ 値';
+    left: 0;
+  }
+  .solo .map-stage::after {
+    content: '配列の位置 →';
+    right: 0;
+  }
+  .map-guide {
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    width: 1px;
+    height: 100%;
+    background: #effeffaa;
+  }
+  .map-guide i {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, 50%);
+    width: 10px;
+    height: 10px;
+    border: 2px solid white;
+    background: #18ccff;
+    border-radius: 100%;
+    box-shadow: 0 0 12px #2ab8ff;
+  }
+  .map-guide span {
+    position: absolute;
+    top: 0;
+    font-size: 13px;
+    padding: 6px 10px;
+    background: #0c132ff5;
+    border: 1px solid #8394b3;
+    color: var(--ink);
+    white-space: nowrap;
+    border-radius: 6px;
+  }
+  .map-guide .end {
+    right: 5px;
+  }
+  .map-guide .start {
+    left: 5px;
+  }
+  .lane .map-guide span {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  .operation-cue[data-op='progress'] {
+    --cue: var(--accent);
+  }
+  @container (height < 245px) {
+    .solo .map-stage::before,
+    .solo .map-stage::after {
+      font-size: 10px;
+      padding-top: 3px;
+    }
+  }
+  @container (width < 325px) {
+    .map-guide span {
+      display: none;
+    }
+  }
+}

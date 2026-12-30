@@ -1,15 +1,19 @@
+import { History, createFrameReader, fullHistoryLimit, nextSample, type Snapshot } from './history'
+
 /** 値が等しい要素を区別するため、入力時の位置も残す。比較には value だけを使う。 */
 export interface Item {
   readonly value: number
   readonly origin: number
 }
 
-export type Operation = 'ready' | 'compare' | 'swap' | 'write' | 'buffer' | 'done'
+export type Operation = 'ready' | 'compare' | 'swap' | 'write' | 'buffer' | 'round' | 'done'
 export type Cue = readonly [label: string, expression: string]
 type CompareSource = 'array' | 'key' | 'buffer'
 
-export interface Frame {
-  readonly items: readonly Item[]
+export interface Moment {
+  /** 画面のコマ番号とは区別した、実際の操作位置。 */
+  readonly step: number
+  readonly landmark: boolean
   readonly op: Operation
   readonly phase: number
   readonly text: string
@@ -17,11 +21,15 @@ export interface Frame {
   readonly section?: Lesson
   readonly active: readonly number[]
   readonly pivot?: number
-  readonly fixed: ReadonlySet<number>
   readonly comparisons: number
   readonly swaps: number
   readonly writes: number
   readonly buffers: number
+}
+
+export interface Frame extends Moment {
+  readonly items: readonly Item[]
+  readonly fixed: ReadonlySet<number>
 }
 
 export type Lesson = readonly [title: string, explanation: string]
@@ -36,15 +44,27 @@ export interface Algorithm {
   space: string
   stable: boolean
   intro: string
+  /** 高速区間で読み切れる長さの見どころ。 */
+  highlight: string
   lessons: readonly [Lesson, Lesson, Lesson]
   note: string
   run: (machine: Machine) => void
 }
 
-export interface Trace {
-  algorithm: Algorithm
-  frames: readonly Frame[]
+/** Worker から転送する部分には関数や DOM への参照を入れない。 */
+export interface TraceData {
+  frames: readonly Snapshot[]
   peakBytes: number
+  firstPass: number
+  pending: boolean
+}
+
+export interface Trace extends TraceData {
+  algorithm: Algorithm
+  read: (index: number) => Frame
+  total: number
+  size: number
+  maximum: number
 }
 
 /** 論理メモリの共通単位。入力と描画用履歴は含めず、要素・添字を各 8 B とする。 */
@@ -98,15 +118,20 @@ export class Machine {
   }
 }
 
-/**
- * 比較のたびに配列を複製しない。変更した手だけ新しいスナップショットを作り、
- * 前の手と共有する確定済み集合もコピーオンライトで更新する。
- */
+const previewReady = Symbol('previewReady')
+
+/** 数え上げは全操作で行い、文字列や配列を生成するのは再生に使うコマだけにする。 */
 class Tape {
-  readonly frames: Frame[] = []
   readonly source: Item[]
-  private snapshot: readonly Item[]
-  private fixed = new Set<number>()
+  readonly history: History
+  private readonly fixed: Uint8Array
+  private readonly sampled: boolean
+  private readonly preview: boolean
+  private landmark = false
+  private seen = 0
+  private next = 1
+  private step = 0
+  firstPass = 0
   private phase = 0
   private pivot?: number
   private section?: Lesson
@@ -117,9 +142,40 @@ class Tape {
   private slots = 0
   peakBytes = 0
 
-  constructor(source: Item[]) {
+  constructor(source: Item[], preview: boolean) {
     this.source = source
-    this.snapshot = source.slice()
+    this.history = new History(source.length)
+    this.fixed = new Uint8Array(source.length)
+    this.sampled = source.length > fullHistoryLimit
+    this.preview = preview
+  }
+
+  private capture() {
+    // ここは降順1万件のバブルソートで約1億回通る。割り当てと除算を避ける。
+    this.step++
+    if (!this.sampled) return true
+    // 全方式共通の記録点を動かさず、各解説の最初の操作だけを追加で保存する。
+    const bit = 1 << this.phase
+    if (this.step < this.next && this.seen & bit) return false
+    this.landmark = this.step < this.next
+    this.seen |= bit
+    if (!this.landmark) this.next = nextSample(this.step)
+    return true
+  }
+
+  /** 1回目の分割や往復が終わった地点を、自動加速の目印に使う。 */
+  round() {
+    if (this.firstPass) return
+    this.firstPass = this.step
+    if (this.sampled && this.history.frames.at(-1)?.step !== this.step) {
+      this.landmark = true
+      this.save(
+        'round',
+        '最初の一巡が終わりました。ここから同じ手順を繰り返します。',
+        [],
+        ['最初の一巡', '完了'],
+      )
+    }
   }
 
   stage(phase: 0 | 1 | 2) {
@@ -136,8 +192,7 @@ class Tape {
   }
 
   fix(index: number) {
-    if (this.fixed.has(index)) return
-    this.fixed = new Set(this.fixed).add(index)
+    this.fixed[index] = 1
   }
 
   // 再帰の深さで変わる作業領域は、呼び出し時に確保して復帰時に戻す。
@@ -152,10 +207,12 @@ class Tape {
 
   start(text: string) {
     this.save('ready', text, [])
+    if (this.preview) throw previewReady
   }
 
   compare(i: number, j: number, left: number, right: number, source: CompareSource) {
     this.comparisons++
+    if (!this.capture()) return
     const sign = left === right ? '=' : left < right ? '<' : '>'
     const formula = `${left} ${sign} ${right}`
     if (source === 'buffer') {
@@ -190,17 +247,17 @@ class Tape {
   swap(i: number, j: number) {
     this.swaps++
     this.writes += 2
-    const { value: a } = this.source[j]
-    const { value: b } = this.source[i]
     if (this.pivot === i) this.pivot = j
     else if (this.pivot === j) this.pivot = i
-    this.snapshot = this.source.slice()
+    if (!this.capture()) return
+    const { value: a } = this.source[j]
+    const { value: b } = this.source[i]
     this.save('swap', `${a} と ${b} の位置を入れ替えます。`, [i, j], ['交換', `${a} ⇄ ${b}`])
   }
 
   write(index: number, value: number) {
     this.writes++
-    this.snapshot = this.source.slice()
+    if (!this.capture()) return
     this.save(
       'write',
       `左から ${index + 1} 番目に ${value} を書き込みます。`,
@@ -211,44 +268,101 @@ class Tape {
 
   buffer(index: number | undefined, text: string, cue: Cue) {
     this.buffers++
+    if (!this.capture()) return
     this.save('buffer', text, index === undefined ? [] : [index], cue)
   }
 
   finish() {
     this.pivot = undefined
     this.section = undefined
-    this.fixed = new Set(this.source.keys())
+    this.fixed.fill(1)
+    this.firstPass ||= this.step
+    this.landmark = false
+    this.step++
     this.save('done', 'すべての要素が小さい順に並びました。', [])
   }
 
   private save(op: Operation, text: string, active: number[], cue?: Cue) {
-    this.frames.push({
-      items: this.snapshot,
-      op,
-      phase: this.phase,
-      section: this.section,
-      cue,
-      text,
-      active,
-      pivot: this.pivot,
-      fixed: this.fixed,
-      comparisons: this.comparisons,
-      swaps: this.swaps,
-      writes: this.writes,
-      buffers: this.buffers,
-    })
+    this.history.capture(
+      {
+        step: this.step,
+        landmark: this.landmark,
+        op,
+        phase: this.phase,
+        section: this.section,
+        cue,
+        text,
+        active,
+        pivot: this.pivot,
+        comparisons: this.comparisons,
+        swaps: this.swaps,
+        writes: this.writes,
+        buffers: this.buffers,
+      },
+      this.source,
+      this.fixed,
+    )
   }
 }
 
-export function record(algorithm: Algorithm, input: readonly number[]): Trace {
+/** preview では先頭だけを同期的に用意し、全履歴を Worker で作る間も入力を見せる。 */
+export function recordData(
+  algorithm: Algorithm,
+  input: readonly number[],
+  preview = false,
+): TraceData {
   const machine = new Machine(input)
-  const tape = new Tape(machine.items)
+  const tape = new Tape(machine.items, preview)
   machine.tape = tape
-  algorithm.run(machine)
-  tape.finish()
-  return { algorithm, frames: tape.frames, peakBytes: tape.peakBytes }
+  try {
+    algorithm.run(machine)
+    tape.finish()
+  } catch (error) {
+    if (error !== previewReady) throw error
+  }
+  return {
+    frames: tape.history.frames,
+    peakBytes: tape.peakBytes,
+    firstPass: tape.firstPass,
+    pending: preview,
+  }
 }
 
-export function frameAt(trace: Trace, step: number): Frame {
-  return trace.frames[Math.max(0, Math.min(trace.frames.length - 1, step))]
+export function loadTrace(algorithm: Algorithm, input: readonly number[], data: TraceData): Trace {
+  return {
+    ...data,
+    algorithm,
+    size: input.length,
+    maximum: Math.max(1, ...input),
+    total: data.frames.at(-1)!.step,
+    read: createFrameReader(input, data.frames),
+  }
+}
+
+export function record(algorithm: Algorithm, input: readonly number[], preview = false) {
+  return loadTrace(algorithm, input, recordData(algorithm, input, preview))
+}
+
+export function frameAt(trace: Trace, index: number): Frame {
+  return trace.read(index)
+}
+
+const aligned = new WeakMap<Trace, Trace>()
+
+/** 比較時には方式固有の解説コマを外し、全レーンを同じ操作数で同期する。
+ * 差分は省いたコマにもあるので、復元には元の番号を渡す。
+ */
+export function synchronized(trace: Trace): Trace {
+  if (trace.size <= fullHistoryLimit || trace.pending) return trace
+  const previous = aligned.get(trace)
+  if (previous) return previous
+  const indices = trace.frames.flatMap((frame, i) => (frame.landmark ? [] : [i]))
+  const frames = indices.map((i) => trace.frames[i])
+  const result = {
+    ...trace,
+    frames,
+    read: (index: number) => trace.read(indices[Math.max(0, Math.min(index, indices.length - 1))]),
+  }
+  aligned.set(trace, result)
+  return result
 }
