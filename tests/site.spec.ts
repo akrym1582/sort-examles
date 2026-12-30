@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { algorithms } from '../src/engine/catalog'
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true })
@@ -69,7 +70,7 @@ test('全方式を選択でき、解説から該当する手にジャンプで�
   await page.getByLabel('要素数').selectOption('8')
   await page.getByLabel('初期配列').selectOption('reversed')
   await expect(button(page, '配列を作り直す')).toBeDisabled()
-  for (let index = 0; index < 12; index++) {
+  for (let index = 0; index < algorithms.length; index++) {
     await page.locator('.algorithm-name').click()
     const option = page.locator('.algorithm-list button').nth(index)
     const name = await option.locator('span').evaluate((el) => el.firstChild?.textContent)
@@ -82,7 +83,7 @@ test('全方式を選択でき、解説から該当する手にジャンプで�
   await button(page, '次のアルゴリズム').click()
   await expect(page.locator('h1')).toHaveText('クイックソート')
   await button(page, '前のアルゴリズム').click()
-  await expect(page.locator('h1')).toHaveText('基数ソート')
+  await expect(page.locator('h1')).toHaveText(algorithms.at(-1)!.name)
   expect(errors).toEqual([])
 })
 
@@ -120,7 +121,7 @@ test('全方式の実測、並べ替え、再計測と結果からの選択', as
   const errors = await launch(page)
   await button(page, '計測結果').click()
   const rows = page.locator('tbody tr')
-  await expect(rows).toHaveCount(12)
+  await expect(rows).toHaveCount(algorithms.length)
   await expect(button(page, '再計測')).toBeEnabled()
   await page.getByRole('button', { name: '補助 (B)' }).click()
   const bytes = await page.locator('tbody .sorted').allTextContents()

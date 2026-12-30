@@ -1,0 +1,316 @@
+/* 横向きの端末は、タイムライン以外の操作を1段に収める。 */
+@media (min-width: 560px) and (max-height: 620px) {
+  :root {
+    --head-h: clamp(40px, 10vh, 54px);
+    --gutter: max(2.7vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .app {
+    min-height: 350px;
+  }
+  .topbar {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: 1fr;
+  }
+  .wordmark {
+    font-size: 16px;
+    gap: 6px;
+  }
+  .mode-switch {
+    grid-area: auto;
+    gap: 8px;
+  }
+  .mode-switch button {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .mode-switch button svg,
+  .top-actions svg {
+    width: 16px;
+    height: 16px;
+  }
+  .top-actions {
+    gap: 7px;
+    margin: 0;
+  }
+  .top-actions .inline-button {
+    font-size: 12px;
+  }
+  .scene-head {
+    padding-top: clamp(8px, 2.2vh, 16px);
+    flex-direction: row;
+    align-items: center;
+  }
+  .scene-head .eyebrow {
+    font-size: 10px;
+  }
+  .algorithm-name {
+    font-size: clamp(20px, 3.1vw, 28px);
+    margin: 2px 0;
+  }
+  .algorithm-name svg {
+    min-width: 21px;
+    min-height: 21px;
+  }
+  .scene-head .details {
+    font-size: 10px;
+    gap: 6px;
+  }
+  .details .inline-button {
+    font-size: 11px;
+    min-height: 22px;
+    gap: 4px;
+  }
+  .details .inline-button svg {
+    width: 13px;
+    height: 13px;
+  }
+  .details strong {
+    font-size: 12px;
+  }
+  .scene-head .stats {
+    margin-top: 3px;
+  }
+  .scene-head .stats > div,
+  .scene-head .stats > div:not(:first-child) {
+    min-width: clamp(73px, 10.6vw, 129px);
+    padding-left: clamp(8px, 1.4vw, 22px);
+  }
+  .scene-head .stats dt {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .scene-head .stats dt svg {
+    width: 12px;
+    height: 12px;
+  }
+  .scene-head .stats dd {
+    font-size: clamp(16px, 2.3vw, 24px);
+    margin-top: 2px;
+    gap: 3px;
+  }
+  .scene-head .stats dd span {
+    font-size: 10px;
+  }
+  .solo > .theater {
+    margin-top: -4px;
+  }
+  .scene-arrow {
+    width: 29px;
+    height: 29px;
+    top: 54%;
+    margin-top: -14px;
+  }
+  .scene-arrow.left {
+    left: 1.3vw;
+    right: auto;
+  }
+  .scene-arrow.right {
+    right: 1.3vw;
+  }
+  .stage .pivot-marker {
+    font-size: 10px;
+  }
+  .lower-third {
+    flex-direction: row;
+    gap: 10px;
+    align-items: center;
+    padding: 0 var(--gutter) 7px;
+  }
+  .lower-third .caption {
+    display: flex;
+    gap: 10px;
+    min-height: 27px;
+  }
+  .caption h2 {
+    font-size: 13px;
+    gap: 7px;
+  }
+  .caption p {
+    font-size: 12px;
+    margin: 0;
+    line-height: 1.55;
+  }
+  .lower-third .legend {
+    font-size: 10px;
+    gap: 11px;
+  }
+  .legend li {
+    gap: 5px;
+  }
+  .legend li::before {
+    width: 6px;
+    height: 6px;
+  }
+  .console {
+    padding: 3px var(--gutter) max(6px, env(safe-area-inset-bottom));
+  }
+  .controls {
+    margin-top: 0;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 4px;
+  }
+  .timeline {
+    gap: 17px;
+  }
+  .step-label,
+  .step-label strong {
+    font-size: 12px;
+  }
+  .data-settings {
+    gap: 5px;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .data-settings .control-select {
+    height: 31px;
+    padding: 0 7px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .data-settings .control-select strong {
+    font-size: 13px;
+  }
+  .data-settings .control-select svg {
+    width: 13px;
+    height: 13px;
+  }
+  .controls .icon-button {
+    width: 32px;
+    height: 32px;
+  }
+  .controls .icon-button svg,
+  .controls .result-link svg {
+    width: 17px;
+    height: 17px;
+  }
+  .transport {
+    grid-column: 2;
+    grid-row: 1;
+    gap: clamp(7px, 1.3vw, 18px);
+  }
+  .transport .play {
+    width: clamp(38px, 9vh, 50px);
+    height: clamp(38px, 9vh, 50px);
+  }
+  .transport .speed {
+    width: 56px;
+    margin-right: -24px;
+    height: 32px;
+    gap: 3px;
+  }
+  .transport .speed strong {
+    font-size: 14px;
+  }
+  .view-settings {
+    gap: 6px;
+  }
+  .compare-head {
+    padding: 5px 0;
+    gap: 14px;
+    justify-content: start;
+  }
+  .compare-head h1 {
+    font-size: 18px;
+  }
+  .choose-lineup {
+    font-size: 11px;
+    min-height: 27px;
+  }
+  .compare {
+    padding-bottom: 6px;
+  }
+  .lanes,
+  .lanes.count-2,
+  .lanes:is(.count-3, .count-5, .count-6) {
+    gap: 6px;
+    grid-auto-rows: minmax(113px, 1fr);
+    overflow: auto;
+  }
+  .lanes.count-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lane-head,
+  .lanes:is(.count-3, .count-5, .count-6) .lane-head {
+    padding: 3px 8px 0;
+    flex-wrap: nowrap;
+  }
+  .lane-head .inline-button {
+    font-size: 12px;
+    min-height: 20px;
+  }
+  .lane-head .count,
+  .lanes:not(.count-2) .count {
+    width: auto;
+    font-size: 10px;
+  }
+  .lane-head .count strong {
+    font-size: 10px;
+  }
+  .lane .stats {
+    margin-bottom: 4px;
+  }
+  .lane .stats dt {
+    font-size: 10px;
+  }
+  .lane .stats dt svg {
+    display: none;
+  }
+  .lane .stats dd,
+  .lanes:not(.count-2, .count-4) .lane .stats dd {
+    font-size: 12px;
+    margin-top: 0;
+    gap: 2px;
+  }
+  .lane .stats dd span {
+    font-size: 9px;
+  }
+}
+@media (min-width: 560px) and (max-width: 810px) and (max-height: 620px) {
+  .data-settings .control-select > span,
+  .view-settings .result-link span,
+  .lower-third .legend,
+  .view-settings .top-divider {
+    display: none;
+  }
+  .scene-head .stats dt svg {
+    display: none;
+  }
+  .view-settings .result-link {
+    width: 32px;
+  }
+  .scene-head .stats > div,
+  .scene-head .stats > div:not(:first-child) {
+    min-width: 68px;
+    flex: none;
+    padding-left: 8px;
+  }
+  .lanes .lane-head .count,
+  .lanes:not(.count-2) .count {
+    font-size: 0;
+  }
+  .lanes .lane-head .count strong {
+    margin-left: auto;
+  }
+}
+@media (max-height: 456px) and (min-width: 560px) {
+  .scene-head .eyebrow {
+    display: none;
+  }
+}
+@media (max-height: 649px) and (max-width: 559px) {
+  .app {
+    min-height: 600px;
+  }
+  .scene-head {
+    padding-top: 8px;
+  }
+  .scene-arrow {
+    top: 24px;
+  }
+  .lower-third .caption {
+    min-height: 58px;
+  }
+  .lower-third {
+    padding-bottom: 7px;
+  }
+}

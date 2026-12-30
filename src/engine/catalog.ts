@@ -1,6 +1,7 @@
-import { counting, radix } from './distribution'
+import { bucket, counting, radix } from './distribution'
 import { heap, merge, quick } from './divide'
 import { bubble, cocktail, comb, selection } from './exchange'
+import { intro, tim } from './hybrid'
 import { binaryInsertion, insertion, shell } from './insertion'
 import type { Algorithm } from './machine'
 
@@ -246,6 +247,85 @@ export const algorithms: readonly Algorithm[] = [
       ['次の桁へ進む', '元の配列に戻して、10の位、100の位と最上位まで繰り返します。'],
     ],
     note: 'd は最大値の桁数、b は基数です。ここでは非負の整数を10進数で扱うので b = 10 です。最大値探しの後は要素同士を比較しません。',
+  },
+  {
+    id: 'bucket',
+    name: 'バケットソート',
+    english: 'Bucket Sort',
+    run: bucket,
+    best: 'O(n)',
+    average: 'O(n) 均等時',
+    worst: 'O(n²)',
+    space: 'O(n)',
+    stable: true,
+    highlight: '値の小さい箱から順に取り出し、それぞれの箱の中だけを整列します。',
+    intro: '値の範囲をいくつかの箱に分けます。違う箱に入った値の前後関係は、もう決まっています。',
+    lessons: [
+      ['箱に分配', '最大値を見つけて値の範囲を等分し、各要素を左から順に対応する箱へ入れます。'],
+      ['配列に戻す', '値の小さい範囲の箱から順に、中身を元の配列に書き戻します。'],
+      [
+        '箱の中を整列',
+        '同じ箱から戻した部分だけを挿入ソートで整えます。等しい値は元の順番を保ちます。',
+      ],
+    ],
+    note: '箱の数は n/4 を切り上げて決めます。非負の整数が値の範囲にほぼ一様に分布する場合は平均で線形時間です。特定の箱に集中すると、箱内の整列に時間がかかります。',
+  },
+  {
+    id: 'intro',
+    name: 'イントロソート',
+    english: 'Introsort',
+    run: intro,
+    best: 'O(n log n)',
+    average: 'O(n log n)',
+    worst: 'O(n log n)',
+    space: 'O(log n)',
+    stable: false,
+    highlight: '短い区間は挿入ソートで整え、分割が深くなればヒープソートに切り替えます。',
+    intro: 'クイックソートを基本に、区間の長さと分割の深さに応じて別の方式を使い分けます。',
+    lessons: [
+      [
+        '大小で分割',
+        '区間の中央をピボットにし、小さい値を左に集めます。左右の区間も同様に分けます。',
+      ],
+      [
+        '小区間を整列',
+        '16本以下の区間は、挿入ソートで並べます。短い区間をさらに細分化する手間を抑えます。',
+      ],
+      [
+        'ヒープへ切替',
+        '分割の深さが上限に達した区間では、最悪でも O(n log n) のヒープソートを使います。',
+      ],
+    ],
+    note: '深さの上限は 2 × ⌊log₂ n⌋ です。1万件の「重複あり」で、同じ分割方法のクイックソートと比較すると、切り替えの効果が分かります。上限に達しない入力ではヒープは使いません。',
+  },
+  {
+    id: 'tim',
+    name: 'ティムソート',
+    english: 'TimSort',
+    run: tim,
+    best: 'O(n)',
+    average: 'O(n log n)',
+    worst: 'O(n log n)',
+    space: 'O(n)',
+    stable: true,
+    highlight: 'すでに並んだ列を生かし、列の長さを見ながら隣同士をバランスよく結合します。',
+    intro:
+      '元から順序のそろった区間を「ラン」として利用します。二分挿入ソートと安定なマージを組み合わせます。',
+    lessons: [
+      [
+        '列を検出',
+        '左から昇順または厳密な降順の列を探します。降順の列だけを反転すると同値の順番を保てます。',
+      ],
+      [
+        '短い列を延長',
+        '短い列は二分挿入で目標の長さまで伸ばします。32本未満なら全体を1列にまとめます。',
+      ],
+      [
+        '列を結合',
+        '各列の位置と長さを記録します。大小のバランスを見て隣り合う列を結合し、最後に残った列をまとめます。',
+      ],
+    ],
+    note: 'この学習版では、片側の値が続くときにまとめて探すギャロッピングを省き、共通の安定マージを使います。昇順や降順では1回の走査だけで1列になります。',
   },
 ]
 

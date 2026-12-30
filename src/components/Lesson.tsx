@@ -49,6 +49,9 @@ export function Lesson({ trace, step, jump, close }: LessonProps) {
                 <h4>{title}</h4>
                 <p>{body}</p>
               </div>
+              {start < 0 && !trace.pending && (
+                <small className="shrink-0 text-xs text-slate-400">今回は省略</small>
+              )}
               {start >= 0 && (
                 <button
                   className="icon-button"

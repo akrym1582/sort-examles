@@ -43,7 +43,7 @@ export function Legend({ pivot = true }: { pivot?: boolean }) {
 function useOverview(player: Player) {
   const [choice, change] = useState<boolean | null>(null)
   const wide = player.sampled && (choice ?? player.overview)
-  return { wide, toggle: () => change(!wide) }
+  return { wide, toggle: () => change(wide === player.overview ? !wide : null) }
 }
 
 function Overview({ trace, step }: { trace: Trace; step: number }) {
@@ -83,7 +83,8 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
   const frame = frameAt(trace, player.step)
   const title = frame.op === 'done' ? '整列完了' : a.lessons[frame.phase][0]
   // 高速区間では毎秒数十回変化する操作式の代わりに、見どころと進捗を固定位置で示す。
-  const accelerating = player.playing && !player.speed && player.step === player.turn
+  const accelerating =
+    player.playing && !player.speed && player.step === player.turn && player.last > player.turn + 1
   const fast = player.playing && player.duration < 120
   const showProgress = player.sampled && (fast || accelerating)
   const [heading, explanation] =
@@ -92,7 +93,7 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
       : player.playing && frame.section
         ? frame.section
         : [title, frame.text]
-  const percent = ((100 * frame.step) / Math.max(1, trace.total)).toFixed(1)
+  const percent = Math.min(99.9, (100 * frame.step) / Math.max(1, trace.total)).toFixed(1)
   return (
     <section className="exhibit solo" aria-label="ソートの解説">
       <div className="scene-head">
@@ -184,7 +185,7 @@ export function Solo({ player, trace, choose, lesson, cycle, timings, view }: So
           <h2>{heading}</h2>
           <p aria-live={player.playing ? 'off' : 'polite'}>{explanation}</p>
         </div>
-        <Legend pivot={a.id === 'quick'} />
+        <Legend pivot={trace.frames[0].pivot !== undefined} />
       </div>
     </section>
   )
@@ -211,7 +212,7 @@ export function Compare({ traces, player, choose, timings, focus, view }: Compar
             {wide ? '注目24本へ' : '全体図へ'}
           </button>
         )}
-        <Legend pivot={traces.some(({ algorithm }) => algorithm.id === 'quick')} />
+        <Legend pivot={traces.some((trace) => trace.frames[0].pivot !== undefined)} />
       </div>
       <div className={'lanes count-' + traces.length}>
         {traces.map((trace) => {

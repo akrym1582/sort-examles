@@ -7,6 +7,7 @@ export type Timings = Partial<Record<string, number>>
 type Recordings = Partial<Record<string, Trace>>
 interface Results {
   input: number[]
+  attempt: number
   recordings: Recordings
   timings: Timings
   failed: boolean
@@ -23,6 +24,7 @@ interface Scheduler {
  */
 export function useExperiment(input: number[], selected: string[], showAll: boolean) {
   const [results, setResults] = useState<Results>()
+  const [attempt, setAttempt] = useState(0)
   const scheduler = useRef<Scheduler | null>(null)
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function useExperiment(input: number[], selected: string[], showAll: bool
     let disposed = false
     function publish(failed = false) {
       if (disposed) return
-      setResults({ input, recordings: { ...recordings }, timings: { ...timings }, failed })
+      setResults({ input, attempt, recordings: { ...recordings }, timings: { ...timings }, failed })
     }
     function pump() {
       if (busy || disposed) return
@@ -76,15 +78,15 @@ export function useExperiment(input: number[], selected: string[], showAll: bool
       scheduler.current = null
       worker.terminate()
     }
-  }, [input])
+  }, [input, attempt])
 
   useEffect(() => {
     const ids = showAll ? [...new Set([...selected, ...algorithms.map((a) => a.id)])] : selected
     scheduler.current?.request(ids)
-  }, [input, selected, showAll])
+  }, [input, selected, showAll, attempt])
 
   // 読み込み前の最初の1コマは画面側で作れる。以前の配列の数値は一瞬でも表示しない。
-  const current = results?.input === input ? results : undefined
+  const current = results?.input === input && results.attempt === attempt ? results : undefined
   const previews = useMemo(
     () => selected.map((id) => record(byId(id), input, true)),
     [input, selected],
@@ -96,6 +98,10 @@ export function useExperiment(input: number[], selected: string[], showAll: bool
     traces: traces.length > 1 ? traces.map(synchronized) : traces,
     timings: current?.timings ?? {},
     failed: current?.failed ?? false,
-    remeasure: () => scheduler.current?.remeasure(),
+    remeasure: () => {
+      // 読み込み失敗後はキューごと作り直す。正常時は既存の履歴を保持する。
+      if (current?.failed) setAttempt((n) => n + 1)
+      else scheduler.current?.remeasure()
+    },
   }
 }

@@ -141,6 +141,16 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
     draw()
   }
 
+  function transition(previous: Frame, duration: number) {
+    const start = performance.now()
+    const tick = (now: number) => {
+      const t = Math.max(0, Math.min(1, (now - start) / duration))
+      draw(previous, t)
+      if (t < 1) animation = requestAnimationFrame(tick)
+    }
+    animation = requestAnimationFrame(tick)
+  }
+
   const observer = new ResizeObserver(resize)
   observer.observe(root)
   root.addEventListener('pointermove', move)
@@ -180,6 +190,7 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
         hover = -1
         cancelAnimationFrame(animation)
         resize()
+        if (!old && frame.op === 'done' && next.view.motion) transition(frame, 850)
         return
       }
       if (previous === frame) {
@@ -190,16 +201,11 @@ function mountStage(root: HTMLDivElement, compact: boolean) {
       const animate = next.view.motion && Math.abs(old.step - next.step) === 1 && next.duration > 40
       if (!animate) {
         draw()
+        if (frame.op === 'done' && next.view.motion) transition(frame, 850)
         return
       }
-      const duration = frame.op === 'done' ? 520 : Math.min(next.duration * 0.92, 340)
-      const start = performance.now()
-      const tick = (now: number) => {
-        const t = Math.max(0, Math.min(1, (now - start) / duration))
-        draw(previous, t)
-        if (t < 1) animation = requestAnimationFrame(tick)
-      }
-      animation = requestAnimationFrame(tick)
+      const duration = frame.op === 'done' ? 850 : Math.min(next.duration * 0.92, 340)
+      transition(previous, duration)
     },
     dispose() {
       disposed = true

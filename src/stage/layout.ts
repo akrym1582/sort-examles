@@ -82,6 +82,7 @@ export interface Bar {
   color: RGB
   active: boolean
   z: number
+  glow: number
 }
 
 /** フレーム間の運動を再構成する。交換は2本が前後にすれ違う軌道にする。 */
@@ -111,18 +112,22 @@ export function barsAt(
     const active = frame.active.includes(i) || frame.pivot === i
     const color = colorAt(frame, i)
     const z = moving ? Math.sign(i - from) * arc * depth * 1.45 : 0
-    const bounce =
+    // 最後の確定色が左から右に伝わる。光の頂点でわずかに持ち上げ、同じ高さへ戻す。
+    const wave =
       frame.op === 'done' && prev
-        ? Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, t * 2 - i / frame.items.length))))
-        : 0
+        ? Math.min(1, Math.max(0, 3.3 * t - (2.3 * i) / Math.max(1, frame.items.length - 1)))
+        : 1
+    const glow = wave === 1 ? 0 : Math.sin(Math.PI * wave)
+    const fade = prev ? mix(colorAt(prev, from), color, Math.min(1, t * 2.5, wave * 2)) : color
     return {
       index: i,
       x: start + (from + (i - from) * ease) * unit,
-      lift: maxHeight * (moving ? arc * (from < i ? 0.12 : 0.035) : bounce * 0.045),
+      lift: maxHeight * (moving ? arc * (from < i ? 0.12 : 0.035) : glow * 0.045),
       z,
       active,
       height: Math.max(1.4, (maxHeight * value) / max),
-      color: prev ? mix(colorAt(prev, from), color, Math.min(1, t * 2.5)) : color,
+      glow,
+      color: glow ? mix(fade, [194, 255, 252], glow * 0.62) : fade,
     }
   })
 }

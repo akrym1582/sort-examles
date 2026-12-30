@@ -1,3 +1,4 @@
+import { insertRange } from './insertion'
 import type { Item, Machine } from './machine'
 
 // 画面が生成するのは非負の整数。キー同士の比較が必要なのは最大値の探索だけ。
@@ -77,4 +78,44 @@ export function radix(m: Machine) {
   m.tape?.start('最大値を調べ、1の位から順番に数字ごとに振り分けます。')
   const max = maximum(m)
   for (let place = 1; place <= max; place *= 10) distribute(m, 10, place)
+}
+
+/** 値の範囲に比例してバケットを選ぶ。均等な分布なら1つの箱に平均4個程度入る。 */
+export function bucket(m: Machine) {
+  const { items, tape } = m
+  tape?.start('値の範囲を等分し、小さい値から順に別々の箱へ入れます。')
+  const range = maximum(m) + 1
+  const count = Math.max(1, Math.ceil(items.length / 4))
+  const buckets = Array.from({ length: count }, (): Item[] => [])
+  tape?.reserve(count + items.length)
+  tape?.narrate('箱に分配', `値の範囲を ${count} 個に分け、対応する箱へ左から順に入れます。`)
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]
+    const index = Math.floor((item.value * count) / range)
+    buckets[index].push(item)
+    tape?.buffer(i, `${item.value} を ${index + 1} 番目の箱に入れます。`, [
+      '分配',
+      `${item.value} → 箱 ${index + 1}`,
+    ])
+  }
+  tape?.round()
+
+  // 全要素がバケット内に退避されているため、元の配列を左から使い直せる。
+  let dest = 0
+  for (const bucket of buckets) {
+    if (!bucket.length) continue
+    const first = dest
+    tape?.stage(1)
+    tape?.narrate('箱ごとに戻す', '小さい範囲の箱から順に、中身を配列に書き戻します。')
+    for (const item of bucket) m.write(dest++, item)
+    if (bucket.length > 1) {
+      tape?.stage(2)
+      tape?.narrate('箱の中を整列', '同じ箱から戻した短い列を、挿入ソートで整えます。')
+      tape?.reserve(1)
+      insertRange(m, first, dest, 1, true)
+      tape?.release(1)
+    }
+    if (tape) for (let i = first; i < dest; i++) tape.fix(i)
+  }
+  tape?.release(count + items.length)
 }

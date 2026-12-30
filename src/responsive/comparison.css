@@ -1,0 +1,176 @@
+/* 6 分割では数値を落とさず、配置とラベルを省スペース化する。 */
+@media (max-width: 760px) and (min-height: 621px) {
+  .lanes:is(.count-5, .count-6) {
+    grid-auto-rows: minmax(144px, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .lanes:not(.count-2) .lane .stats > div {
+    min-width: 0;
+  }
+  .lanes:not(.count-2) .count {
+    min-height: 16px;
+  }
+  .lanes:is(.count-5, .count-6) .lane .stats {
+    margin-bottom: 6px;
+    gap: 3px 0;
+  }
+  .lanes:is(.count-5, .count-6) .lane .stats > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+  }
+  .lanes:is(.count-5, .count-6) .lane .stats dt {
+    font-size: 0;
+  }
+  .lanes:is(.count-5, .count-6) .lane .stats dt svg {
+    display: block;
+    width: 12px;
+    height: 12px;
+  }
+  .lanes:is(.count-5, .count-6) .lane .stats dd {
+    font-size: 13px;
+  }
+  .lanes:is(.count-5, .count-6) .lane .stats dd span {
+    font-size: 10px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1280px) {
+  .lanes:is(.count-3, .count-5, .count-6) .lane-head {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .lanes:is(.count-3, .count-5, .count-6) .lane-head .count {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+@media (min-width: 761px) and (max-width: 1280px) and (max-height: 620px) {
+  .lanes:is(.count-3, .count-5, .count-6) .lane-head {
+    flex-wrap: nowrap;
+  }
+  .lanes:is(.count-3, .count-5, .count-6) .lane-head .count {
+    width: auto;
+    font-size: 0;
+  }
+}
+
+/* 8桁の操作数でも現在位置を読めるよう、狭いレーンでは工程名よりも手数を優先。 */
+.lane {
+  container-type: inline-size;
+}
+@container (width < 395px) {
+  .lanes .lane-head .count,
+  .lanes:not(.count-2) .lane-head .count {
+    font-size: 0;
+    gap: 3px;
+    justify-content: flex-end;
+  }
+  .lanes .lane-head .count strong {
+    margin-left: auto;
+    font-size: 10px;
+  }
+  .lane-head .count svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+@container (width < 295px) {
+  .lanes .lane .lane-head {
+    flex-wrap: wrap;
+    gap: 1px;
+  }
+  .lanes .lane .lane-head .count {
+    width: 100%;
+    min-height: 14px;
+  }
+  .lanes .lane .lane-head .count strong {
+    margin: 0;
+  }
+  .lanes .lane .stats dd {
+    font-size: 13px;
+    gap: 2px;
+  }
+  .lanes .lane .stats dd span {
+    font-size: 9px;
+  }
+}
+@media (max-width: 760px) and (max-height: 720px) and (min-height: 621px) {
+  .lanes.count-4,
+  .lanes.count-3 {
+    grid-auto-rows: minmax(145px, 1fr);
+  }
+  .lanes:not(.count-2) .lane .stats {
+    margin-bottom: 6px;
+  }
+  .lanes:is(.count-3, .count-4) .lane .stats dt {
+    font-size: 10px;
+  }
+  .lanes .lane .lane-head {
+    padding-top: 4px;
+  }
+}
+@media (min-width: 560px) and (max-height: 450px) {
+  .lanes,
+  .lanes.count-2,
+  .lanes:is(.count-3, .count-5, .count-6) {
+    grid-auto-rows: minmax(92px, 1fr);
+  }
+  .lanes .lane .lane-head {
+    padding-block: 2px 0;
+  }
+  .lanes .lane .lane-head .count {
+    line-height: 1.1;
+  }
+  .lanes .lane .stats dd {
+    font-size: 12px;
+    gap: 1px;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 580px) and (max-height: 810px) {
+  .lanes:is(.count-5, .count-6) {
+    grid-auto-rows: minmax(110px, 1fr);
+    gap: 6px;
+  }
+  .lanes:is(.count-5, .count-6) .lane-head .inline-button {
+    min-height: 20px;
+  }
+}
+@media (max-width: 360px) {
+  .lanes:is(.count-5, .count-6) .lane .stats > div {
+    gap: 2px;
+  }
+  .lanes:is(.count-5, .count-6) .lane .stats dd {
+    font-size: 12px;
+    gap: 1px;
+  }
+  .lanes:is(.count-5, .count-6) .lane .stats dd span {
+    font-size: 9px;
+  }
+  .lanes .lane .lane-head .count strong {
+    font-size: 9px;
+  }
+}
+@media (min-width: 600px) and (max-width: 760px) and (max-height: 620px) {
+  .lanes:is(.count-3, .count-5, .count-6) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lanes:is(.count-3, .count-5, .count-6) .stats dd {
+    font-size: 11px;
+    gap: 1px;
+  }
+  .lanes:is(.count-3, .count-5, .count-6) .stats dd span {
+    font-size: 8px;
+  }
+  .lanes:is(.count-3, .count-5, .count-6) .stats dt {
+    font-size: 9px;
+  }
+  .lanes .lane .lane-head .count {
+    min-height: 11px;
+  }
+  .lanes .lane .lane-head .count strong {
+    font-size: 9px;
+  }
+}

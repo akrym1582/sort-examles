@@ -1,12 +1,13 @@
 import type { Machine } from './machine'
 
 /** 間隔 gap の部分列に対する挿入。gap = 1 が通常の挿入ソート。 */
-function insertWithGap(m: Machine, gap: number) {
-  const { items, tape } = m
-  for (let i = gap; i < items.length; i++) {
+export function insertRange(m: Machine, lo: number, hi: number, gap = 1, nested = false) {
+  const { items } = m
+  const tape = nested ? undefined : m.tape
+  for (let i = lo + gap; i < hi; i++) {
     const key = items[i]
     let j = i
-    while (j >= gap) {
+    while (j >= lo + gap) {
       tape?.stage(0)
       if (m.compareKey(j - gap, key) <= 0) break
       tape?.stage(1)
@@ -25,7 +26,7 @@ export function insertion(m: Machine) {
   m.tape?.reserve(1)
   m.tape?.start('左の整列済みの列に、次の1本を差し込みます。')
   m.tape?.narrate('順番に挿入', '取り出した値より大きい要素を右へずらし、空きに差し込みます。')
-  insertWithGap(m, 1)
+  insertRange(m, 0, m.items.length)
 }
 
 export function shell(m: Machine) {
@@ -38,18 +39,31 @@ export function shell(m: Machine) {
         ? '最後は隣り合う値を比べ、順番を仕上げます。'
         : `${gap} 本おきの要素を1つの列とみなし、挿入ソートをかけます。`,
     )
-    insertWithGap(m, gap)
+    insertRange(m, 0, m.items.length, gap)
     m.tape?.round()
   }
 }
 
 export function binaryInsertion(m: Machine) {
-  const { tape, items } = m
+  const { tape } = m
   tape?.reserve(1)
   tape?.start('整列した範囲を半分ずつ絞り、挿入先を見つけます。')
   tape?.narrate('二分探索で挿入', '左の列を半分ずつ絞って挿入先を探し、1本分の空きを作ります。')
-  for (let i = 1; i < items.length; i++) {
-    let lo = 0
+  binaryRange(m, 0, 1, m.items.length)
+}
+
+/** [start, sorted) はすでに整列済み。ティムソートでは発見した自然な列の直後から挿入する。 */
+export function binaryRange(
+  m: Machine,
+  start: number,
+  sorted: number,
+  end: number,
+  nested = false,
+) {
+  const tape = nested ? undefined : m.tape
+  const { items } = m
+  for (let i = sorted; i < end; i++) {
+    let lo = start
     let hi = i
     const key = items[i]
     tape?.stage(0)

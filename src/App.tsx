@@ -100,7 +100,13 @@ export function App() {
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if (overlay || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
-      if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
+      if (e.target instanceof HTMLSelectElement) return
+      // スライダーにフォーカスがある間はブラウザの矢印操作を保ち、Space でも再生できる。
+      if (
+        e.target instanceof HTMLInputElement &&
+        (e.target.type !== 'range' || ![' ', 'm', 'f'].includes(e.key.toLowerCase()))
+      )
+        return
       if (
         e.key === ' ' &&
         e.target instanceof HTMLButtonElement &&
@@ -154,7 +160,10 @@ export function App() {
       <main>
         {stats.failed && (
           <p className="worker-warning" role="alert">
-            計測の準備に失敗しました。ページを再読み込みしてください。
+            計測の準備に失敗しました。
+            <button className="underline" onClick={stats.remeasure}>
+              もう一度試す
+            </button>
           </p>
         )}
         {compare ? (

@@ -44,6 +44,7 @@ export function Results({ input, stats, focus, close }: ResultsProps) {
       micros: stats.timings[id],
     }
   })
+  const maximum = Math.max(0, ...rows.map((row) => row[sort] ?? 0))
   const finished = rows.filter((row) => row.micros !== undefined).length
   rows.sort((a, b) => {
     if (a[sort] === undefined) return b[sort] === undefined ? 0 : 1
@@ -97,6 +98,13 @@ export function Results({ input, stats, focus, close }: ResultsProps) {
                 </th>
                 {columns.map(([key]) => (
                   <td key={key} className={key === sort ? 'sorted' : ''}>
+                    {key === sort && maximum > 0 && row[key] !== undefined && (
+                      <i
+                        className="metric-bar"
+                        aria-hidden="true"
+                        style={{ width: (row[key] / maximum) * 100 + '%' }}
+                      />
+                    )}
                     {key === 'micros'
                       ? formatTime(row[key], large)
                       : (row[key]?.toLocaleString('ja-JP') ?? '—')}
@@ -109,13 +117,13 @@ export function Results({ input, stats, focus, close }: ResultsProps) {
       </div>
       <p className="footnote">
         <span className="table-hint">表は左右にスクロールできます。</span>
-        列の見出しで並べ替え、方式名で解説モードに移動できます。
+        見出しで並べ替えると、列の最大値に対する割合をバーで示します。方式名で解説に移動できます。
       </p>
       <details className="definitions">
         <summary>数え方・計測条件</summary>
         <p>
           <b>操作数</b>
-          　値の比較・交換・単独の書き込み・補助配列の処理を各1回とします。交換は1操作で、元の配列には2回書き込みます。表の「書き込み」はこの2回も含みます。補助操作はコピーや度数更新、分配などの単位です。各操作の実行コストは異なります。
+          　値の比較・交換・単独の書き込み・補助配列の処理を各1回とします。交換は1操作で、元の配列には2回書き込みます。表の「書き込み」はこの2回も含みます。再生画面では大きな値を万回単位に丸めて表示します。補助操作はコピーや度数更新、分配などの単位です。各操作の実行コストは異なります。
         </p>
         <p>
           <b>補助メモリ</b>　退避した要素、補助配列、選択位置や再帰で保持する添字を1個8

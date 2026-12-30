@@ -279,7 +279,9 @@ class Tape {
     this.firstPass ||= this.step
     this.landmark = false
     this.step++
-    this.save('done', 'すべての要素が小さい順に並びました。', [])
+    const count = this.source.length.toLocaleString('ja-JP')
+    const operations = (this.step - 1).toLocaleString('ja-JP')
+    this.save('done', `${count} 本が小さい順に並びました。操作数は ${operations} 回です。`, [])
   }
 
   private save(op: Operation, text: string, active: number[], cue?: Cue) {

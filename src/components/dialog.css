@@ -387,3 +387,50 @@
     }
   }
 }
+
+@layer components {
+  @media (min-width: 761px) {
+    .algorithm-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .algorithm-list button {
+      padding: 14px 12px;
+      gap: 9px;
+      font-size: 15px;
+    }
+    .algorithm-list button svg {
+      width: 17px;
+      height: 17px;
+    }
+  }
+  /* 1万件の集計を横に動かしても、方式名と見出しを手元に残す。 */
+  .table-scroll {
+    max-height: min(55dvh, 670px);
+  }
+  .results-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .results-table thead th:first-child {
+    z-index: 3;
+  }
+}
+
+@layer components {
+  .results-table td.sorted {
+    position: relative;
+    isolation: isolate;
+  }
+  .metric-bar {
+    position: absolute;
+    z-index: -1;
+    bottom: 14%;
+    height: 72%;
+    left: 0;
+    background: linear-gradient(to right, #2388d029, #2ec9e641);
+    border-radius: 0 3px 3px 0;
+    box-shadow: inset -2px 0 #59e9ff80;
+    transition: width 0.22s;
+  }
+}

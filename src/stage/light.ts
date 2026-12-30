@@ -129,6 +129,10 @@ export function drawLights(ctx: Canvas, view: Layout, bars: Bar[]) {
       glow(ctx, x, y, t * 1.3, t * 0.82, color, 0.27 * strength)
     }
     glow(ctx, x, cy, t * 1.83, Math.min(h * 0.23, unit * 1.36), color, 0.27 * strength)
+    if (bar.glow > 0.01) {
+      glow(ctx, x, y, t * 3, Math.max(3, t * 0.3), [117, 255, 233], bar.glow * 0.72)
+      glow(ctx, x, y, t * 1.2, t * 1.4, [93, 255, 196], bar.glow * 0.45)
+    }
     if (!view.depth) continue
     const length = Math.min(h - baseline, height + offset + 2)
     const start = baseline + offset * 0.4 + lift

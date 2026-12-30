@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { algorithms } from '../src/engine/catalog'
 
 test('初期の1万要素を低速から一巡後の高速再生まで通しで見る', async ({ page }) => {
   test.setTimeout(75000)
@@ -83,6 +84,52 @@ test('降順1万件の結果を全方式について集計し、動画のコマ�
     '8',
   ])
   const times = await page.locator('tbody tr td:last-child').allTextContents()
+  expect(times).toHaveLength(algorithms.length)
   expect(times.every((text) => Number(text) > 0)).toBe(true)
   await expect(page.locator('.worker-warning')).toHaveCount(0)
+})
+
+test('全体図から任意の位置を調べ、1万件の途中を共有リンクで復元する', async ({ page }) => {
+  await page.goto('./?sort=quick&size=10000&seed=10422')
+  const slider = page.getByRole('slider')
+  await expect(slider).toBeEnabled({ timeout: 15000 })
+  await page.getByRole('button', { name: '全体図を拡大' }).click()
+  await page.locator('.full-map').hover({ position: { x: 90, y: 60 } })
+  await expect(page.locator('.map-guide span')).toHaveText(/番目.+値/)
+  await page.getByRole('button', { name: '注目する棒を拡大' }).click()
+  await page.getByRole('button', { name: '詳しい解説' }).click()
+  await page.getByRole('button', { name: '位置を確定の最初へ移動' }).click()
+  await expect(page.locator('.caption h2')).toHaveText('位置を確定')
+  const first = await slider.inputValue()
+  const operation = await slider.getAttribute('aria-valuetext')
+  expect(operation).toBe('17,969 手目')
+  expect(Number(first)).toBeLessThan(17969)
+  const before = await page.locator('.stage').getAttribute('aria-label')
+  await page.getByRole('button', { name: 'この場面を共有' }).click()
+  const link = await page.getByLabel('共有リンク').inputValue()
+  expect(link).toContain('step=17969')
+  await page.goto(link)
+  await expect(slider).toHaveValue(first)
+  await expect(page.locator('.stage')).toHaveAttribute('aria-label', before!)
+  await slider.focus()
+  await page.keyboard.press('Space')
+  await expect(page.getByRole('button', { name: '一時停止' })).toBeVisible()
+})
+
+test('Worker を読み込めなかったときに再試行できる', async ({ page }) => {
+  // 最初の1回だけ Worker の生成に失敗する端末を再現する。
+  await page.addInitScript(() => {
+    const Native = window.Worker
+    window.Worker = new Proxy(Native, {
+      construct() {
+        window.Worker = Native
+        throw new Error('worker unavailable')
+      },
+    })
+  })
+  await page.goto('./')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByRole('button', { name: 'もう一度試す' }).click()
+  await expect(page.getByRole('slider')).toBeEnabled({ timeout: 15000 })
+  await expect(page.getByRole('alert')).toHaveCount(0)
 })
